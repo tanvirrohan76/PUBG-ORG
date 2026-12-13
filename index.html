@@ -654,11 +654,17 @@ function loadData() {
 
 function save() {
   if (!currentUser) return alert("You are in View Only mode. Please login as Admin to save changes.");
+  
   firestore.collection("pubg_data").doc("main").set(db)
-    .then(() => localStorage.setItem("pubg_db_v3", JSON.stringify(db)))
+    .then(() => {
+      localStorage.setItem("pubg_db_v3", JSON.stringify(db));
+      // সেভ সফল হলে এই মেসেজটি আসবে
+      // alert("✅ Data Saved to Cloud Successfully!"); 
+    })
     .catch(e => {
       console.error("Save error:", e);
-      alert("Error saving data: " + e.message);
+      // সেভ ব্যর্থ হলে এই মেসেজটি আসবে
+      alert("❌ Error saving data: " + e.message);
     });
 }
 
