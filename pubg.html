@@ -1,0 +1,2246 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PUBG Tournament Manager</title>
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, "Segoe UI", sans-serif; background: #0f1115; color: #e6e6e6; display: flex; min-height: 100vh; }
+  aside { width: 220px; background: #161a22; padding: 20px; position: sticky; top: 0; height: 100vh; flex-shrink: 0; display: flex; flex-direction: column; }
+  aside h1 { font-size: 17px; color: #f5a623; margin-bottom: 10px; line-height: 1.3; }
+  
+  /* Auth Status */
+  .auth-status { font-size: 12px; padding: 8px; background: #0f1115; border-radius: 8px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #2a3340; }
+  .auth-status .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  .auth-status.viewer .dot { background: #ffb833; }
+  .auth-status.admin .dot { background: #5ad47a; }
+  .auth-btn { background: transparent; border: 0; color: #f5a623; font-size: 11px; cursor: pointer; text-decoration: underline; }
+  
+  .nav-btn { display: block; width: 100%; text-align: left; padding: 11px 14px; background: transparent; color: #b9c0cc; border: 0; border-radius: 8px; cursor: pointer; font-size: 14px; margin-bottom: 5px; }
+  .nav-btn:hover { background: #1f2530; color: #fff; }
+  .nav-btn.active { background: #f5a623; color: #10130f; font-weight: 600; }
+  main { flex: 1; padding: 24px; max-width: 1200px; overflow-x: hidden; }
+  .page { display: none; }
+  .page.active { display: block; }
+  h2 { margin-bottom: 16px; font-size: 22px; }
+  h3 { margin: 20px 0 12px; font-size: 16px; color: #c7cdd8; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 24px; }
+  .stat { background: #161a22; border: 1px solid #222a36; border-radius: 12px; padding: 18px; }
+  .stat .num { font-size: 28px; font-weight: 700; color: #f5a623; }
+  .stat .label { font-size: 13px; color: #8a94a6; margin-top: 4px; }
+  .btn { padding: 9px 18px; border-radius: 8px; border: 0; background: #f5a623; color: #10130f; font-weight: 600; cursor: pointer; font-size: 14px; }
+  .btn:hover { background: #ffb733; }
+  .btn.ghost { background: #222a36; color: #e6e6e6; }
+  .btn.ghost:hover { background: #2e3848; }
+  .btn.small { padding: 6px 12px; font-size: 13px; }
+  .btn.danger { background: #b93a3a; color: #fff; }
+  .btn.danger:hover { background: #d04545; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  form.card, .card { background: #161a22; border: 1px solid #222a36; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  form.card { display: flex; flex-direction: column; gap: 12px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  input, select, textarea { padding: 10px 12px; border-radius: 8px; background: #0f1115; border: 1px solid #2a3340; color: #e6e6e6; font-size: 14px; font-family: inherit; }
+  input:focus, select:focus { outline: 1px solid #f5a623; }
+  .row > input, .row > select { flex: 1; min-width: 140px; }
+  label.small { font-size: 13px; color: #8a94a6; }
+  .table-wrap { width: 100%; overflow-x: auto; border-radius: 12px; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; background: #161a22; min-width: 500px; }
+  th, td { padding: 11px 13px; text-align: left; font-size: 14px; border-bottom: 1px solid #222a36; }
+  th { background: #1b2130; color: #8a94a6; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  tr:last-child td { border-bottom: 0; }
+  .del { background: transparent; border: 0; color: #ff5b5b; cursor: pointer; font-size: 16px; }
+  .badge { padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .upcoming { background: #1e2a3d; color: #6fa8ff; }
+  .ongoing { background: #3d2a1e; color: #ffb833; }
+  .completed { background: #1e3d28; color: #5ad47a; }
+  .empty { color: #6b7482; padding: 20px; text-align: center; background: #161a22; border-radius: 12px; font-size: 14px; }
+  .fame { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+  .fame-card { background: linear-gradient(160deg, #1b2130, #161a22); border: 1px solid #2a3340; border-radius: 14px; padding: 18px; }
+  .fame-card .trophy { font-size: 26px; }
+  .fame-card h3 { margin: 8px 0 4px; color: #f5a623; font-size: 16px; }
+  .fame-card p { font-size: 13px; color: #8a94a6; margin-top: 2px; }
+  .team-select { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; padding: 10px; background: #0f1115; border-radius: 8px; border: 1px solid #2a3340; max-height: 240px; overflow-y: auto; }
+  .team-select label { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+  .team-select label:hover { background: #161a22; }
+  .team-select input { padding: 0; width: 16px; height: 16px; accent-color: #f5a623; flex-shrink: 0; }
+  .tourn-card { background: #161a22; border: 1px solid #222a36; border-radius: 12px; padding: 16px; margin-bottom: 10px; cursor: pointer; transition: border-color 0.15s; }
+  .tourn-card:hover { border-color: #f5a623; }
+  .tourn-card .title { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .tourn-card .meta { font-size: 13px; color: #8a94a6; display: flex; gap: 10px; flex-wrap: wrap; }
+  .detail-header { background: linear-gradient(160deg, #1b2130, #161a22); border: 1px solid #2a3340; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .detail-header h2 { margin-bottom: 6px; }
+  .detail-header .meta { color: #8a94a6; font-size: 14px; margin-bottom: 14px; }
+  .detail-header .meta span { margin-right: 12px; display: inline-block; margin-bottom: 5px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .chip { display: inline-block; padding: 5px 11px; background: #222a36; border-radius: 20px; font-size: 13px; margin: 3px; }
+  .detail-tabs { display: flex; gap: 5px; border-bottom: 1px solid #222a36; margin-bottom: 20px; overflow-x: auto; }
+  .tab-btn { padding: 10px 20px; background: transparent; border: 0; border-bottom: 3px solid transparent; color: #8a94a6; cursor: pointer; font-size: 15px; font-weight: 600; white-space: nowrap; }
+  .tab-btn:hover { color: #e6e6e6; }
+  .tab-btn.active { color: #f5a623; border-bottom-color: #f5a623; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .stage-header { margin: 25px 0 15px; border-bottom: 1px solid #333; padding-bottom: 8px; font-size: 18px; color: #f5a623; font-weight: bold; }
+  .match-row { background: #161a22; border: 1px solid #222a36; border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; font-size: 14px; flex-wrap: wrap; }
+  .match-row .team-a, .match-row .team-b { flex: 1; min-width: 100px; }
+  .match-row .team-b { text-align: right; }
+  .match-row input[type=number] { width: 55px; text-align: center; padding: 6px; }
+  .match-row .win { color: #5ad47a; font-weight: 600; }
+  .match-row select.ko-select { padding: 6px; font-size: 13px; width: 100%; max-width: 140px; }
+  .wow-match-card { background: #000; border: 1px solid #333; border-radius: 10px; padding: 20px; margin-bottom: 12px; }
+  .wow-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #222; padding-bottom: 12px; margin-bottom: 16px; font-size: 20px; font-weight: 600; letter-spacing: 1px; }
+  .wow-score { font-size: 24px; color: #fff; }
+  .wow-score span { color: #f5a623; margin: 0 10px; }
+  .wow-players { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 16px; }
+  .wow-player-row { display: flex; justify-content: space-between; padding: 6px 0; color: #ddd; }
+  .wow-player-row .kills { color: #fff; font-weight: 600; }
+  .wow-vs { text-align: center; color: #666; font-size: 13px; margin-bottom: 10px; text-transform: uppercase; }
+  .squad-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+  .squad-card { background: #161a22; border: 1px solid #222a36; border-radius: 10px; padding: 16px; }
+  .squad-card h4 { font-size: 15px; color: #f5a623; margin-bottom: 10px; border-bottom: 1px solid #222a36; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .squad-card ul { list-style: none; }
+  .squad-card li { font-size: 13px; padding: 6px 0; border-bottom: 1px solid #1b2130; display: flex; justify-content: space-between; align-items: center; }
+  .squad-card li:last-child { border-bottom: none; }
+  .squad-card li .captain-badge { font-size: 10px; background: #f5a623; color: #000; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
+  .rank-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .rank-box { background: #161a22; border: 1px solid #222a36; border-radius: 10px; padding: 14px; }
+  .rank-box h4 { font-size: 14px; color: #c7cdd8; margin-bottom: 10px; }
+  .compact-table { min-width: 100%; font-size: 13px; }
+  .compact-table th, .compact-table td { padding: 8px 10px; }
+  .compact-table th { font-size: 11px; }
+  .squad-select-box { background: #1b2130; border: 1px solid #2a3340; border-radius: 8px; padding: 10px; margin-top: 8px; }
+  .squad-select-box .team-select { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); max-height: 100px; padding: 6px; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .modal-content { background: #161a22; border: 1px solid #2a3340; border-radius: 14px; width: 100%; max-width: 760px; max-height: 90vh; overflow: hidden; display: flex; flex-direction: column; }
+  .modal-header { padding: 16px 20px; border-bottom: 1px solid #222a36; }
+  .modal-body { padding: 16px 20px; overflow-y: auto; flex: 1; }
+  .modal-actions { padding: 14px 20px; border-top: 1px solid #222a36; display: flex; justify-content: flex-end; gap: 10px; }
+  .modal-body table th, .modal-body table td { padding: 8px 10px; }
+  .modal-body table input { width: 70px; }
+  .wow-modal-players { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 15px; }
+  .wow-modal-score-row { display: flex; justify-content: center; align-items: center; font-size: 18px; font-weight: bold; margin-bottom: 20px; }
+  .wow-modal-score-row span { flex: 1; }
+  .wow-modal-score-row input { width: 70px; font-size: 18px; text-align: center; }
+  .wow-player-input-group { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .wow-player-input-group input { width: 70px; }
+  .perf-tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+  .perf-tab-btn { padding: 10px 24px; border-radius: 8px; border: 1px solid #222a36; background: #161a22; color: #8a94a6; cursor: pointer; font-size: 15px; font-weight: 600; transition: all 0.2s; }
+  .perf-tab-btn.active { background: #f5a623; color: #10130f; border-color: #f5a623; }
+  .perf-table th, .perf-table td { padding: 10px 12px; font-size: 13px; }
+  .mvp-badge { background: #ffd700; color: #000; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-left: 4px; }
+  .team-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 5px; border-radius: 20px; font-size: 13px; font-weight: 600; max-width: 100%; vertical-align: middle; line-height: 1.4; white-space: nowrap; }
+  .team-chip > span.tc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .team-chip.compact { padding: 2px 8px 2px 4px; font-size: 12px; gap: 4px; }
+  .team-logo-img { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.25); display: inline-block; }
+  .team-chip.compact .team-logo-img { width: 14px; height: 14px; }
+  .team-logo-emoji { font-size: 14px; line-height: 1; flex-shrink: 0; }
+  .logo-upload-box { width: 64px; height: 64px; border-radius: 12px; background: #0f1115; border: 2px dashed #2a3340; cursor: pointer; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; transition: border-color 0.15s, background 0.15s; position: relative; }
+  .logo-upload-box:hover { border-color: #f5a623; background: #141822; }
+  .logo-upload-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .logo-upload-box .placeholder { font-size: 24px; color: #6b7482; pointer-events: none; }
+  .logo-picker { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .color-picker-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .picker-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; padding: 12px; background: #0f1115; border: 1px solid #2a3340; border-radius: 8px; }
+  .picker-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .picker-group .picker-label { font-size: 11px; color: #8a94a6; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+  .logo-presets, .color-presets { display: flex; gap: 4px; flex-wrap: wrap; max-width: 260px; }
+  .logo-preset { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; background: #161a22; border: 1px solid #222a36; border-radius: 6px; cursor: pointer; font-size: 15px; transition: all 0.15s; }
+  .logo-preset:hover { border-color: #f5a623; transform: scale(1.08); }
+  .color-preset { width: 24px; height: 24px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: all 0.15s; }
+  .color-preset:hover { transform: scale(1.15); border-color: #fff; }
+  .team-color-input { width: 48px !important; height: 48px; padding: 3px !important; cursor: pointer; flex: none !important; border-radius: 10px; }
+  .team-preview-wrap { display: flex; align-items: center; min-height: 48px; padding: 4px 0; }
+  .hof-section { margin-bottom: 32px; }
+  .hof-section > h3 { color: #f5a623; font-size: 18px; margin-bottom: 14px; border-bottom: 2px solid #222a36; padding-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .record-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+  .record-card { background: linear-gradient(135deg, #1b2130, #161a22); border: 1px solid #2a3340; border-radius: 12px; padding: 16px; position: relative; overflow: hidden; }
+  .record-card::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: #f5a623; }
+  .record-card .record-icon { font-size: 26px; margin-bottom: 8px; }
+  .record-card .record-label { font-size: 11px; color: #8a94a6; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .record-card .record-value { font-size: 20px; font-weight: 700; color: #f5a623; margin-bottom: 4px; }
+  .record-card .record-detail { font-size: 12px; color: #b9c0cc; line-height: 1.4; }
+  .leader-board { display: flex; flex-direction: column; gap: 8px; }
+  .leader-item { display: flex; align-items: center; padding: 12px 14px; background: #161a22; border: 1px solid #222a36; border-radius: 10px; gap: 12px; }
+  .leader-item .rank-num { width: 28px; height: 28px; border-radius: 50%; background: #222a36; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: bold; flex-shrink: 0; }
+  .leader-item .rank-num.gold { background: linear-gradient(135deg, #ffd700, #f5a623); color: #000; }
+  .leader-item .rank-num.silver { background: linear-gradient(135deg, #e0e0e0, #909090); color: #000; }
+  .leader-item .rank-num.bronze { background: linear-gradient(135deg, #e09050, #a0522d); color: #fff; }
+  .leader-item .info { flex: 1; min-width: 0; }
+  .leader-item .info .name { font-weight: 600; font-size: 14px; }
+  .leader-item .info .sub { font-size: 12px; color: #8a94a6; margin-top: 2px; }
+  .leader-item .value { font-size: 16px; font-weight: 700; color: #f5a623; text-align: right; flex-shrink: 0; }
+  .archive-row { display: flex; padding: 14px; background: #161a22; border: 1px solid #222a36; border-radius: 10px; margin-bottom: 8px; gap: 12px; align-items: center; transition: border-color 0.15s; cursor: pointer; }
+  .archive-row:hover { border-color: #f5a623; }
+  .next-format-box { background: #1b2130; border: 1px solid #2a3340; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .next-format-box .box-title { font-size: 12px; color: #f5a623; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .next-format-box .field-row { margin-bottom: 8px; }
+  .next-format-box .field-row:last-child { margin-bottom: 0; }
+  .next-format-box .field-row label { display: block; font-size: 11px; color: #8a94a6; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; font-weight: 600; }
+  .next-format-box select, .next-format-box input[type=number] { width: 100%; }
+  .next-format-box .config-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .next-format-hint { font-size: 11px; color: #8a94a6; font-style: italic; margin-top: 6px; padding: 6px 8px; background: #0f1115; border-radius: 6px; border-left: 3px solid #f5a623; }
+  .season-detail-card { background: #161a22; border: 1px solid #222a36; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .season-detail-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid #222a36; gap: 10px; flex-wrap: wrap; }
+  .season-detail-header .sd-title { font-size: 16px; font-weight: 600; }
+  .season-detail-header .sd-meta { font-size: 12px; color: #8a94a6; margin-top: 3px; }
+  .season-detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-bottom: 14px; }
+  .season-detail-grid h5 { color: #f5a623; font-size: 12px; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.7px; font-weight: 700; }
+  .season-record-row { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; font-size: 12.5px; border-bottom: 1px dashed #1b2130; }
+  .season-record-row:last-child { border-bottom: none; }
+  .season-record-row .sr-label { color: #8a94a6; flex-shrink: 0; }
+  .season-record-row .sr-value { color: #e6e6e6; text-align: right; word-break: break-word; font-weight: 500; }
+  .season-record-row .sr-value.empty { color: #4a5262; font-style: italic; font-weight: 400; }
+  .season-teams-section { border-top: 1px solid #222a36; padding-top: 12px; margin-top: 4px; }
+  .season-teams-section h5 { color: #f5a623; font-size: 12px; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.7px; font-weight: 700; }
+  .season-teams-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .season-team-detail { display: inline-block; max-width: 100%; }
+  .season-team-detail summary { cursor: pointer; list-style: none; display: inline-block; }
+  .season-team-detail summary::-webkit-details-marker { display: none; }
+  .season-team-detail[open] { flex-basis: 100%; }
+  .season-team-squad { padding: 8px 10px; margin-top: 4px; background: #0f1115; border-radius: 6px; font-size: 12px; color: #b9c0cc; line-height: 1.7; border: 1px solid #2a3340; }
+  .sd-section-title { color: #f5a623; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; margin: 16px 0 10px; padding-bottom: 6px; border-bottom: 1px solid #222a36; }
+  .sd-section-title:first-child { margin-top: 0; }
+  .sd-field-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 10px; }
+  .sd-field label { display: block; font-size: 11px; color: #8a94a6; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; font-weight: 600; }
+  .sd-field input { width: 100%; }
+  .sd-field input::placeholder { color: #4a5262; font-style: italic; }
+  .placement-preview { margin-top: 12px; padding: 10px; background: #0f1115; border-radius: 8px; border: 1px solid #2a3340; }
+  .placement-preview .pp-title { font-size: 12px; color: #f5a623; font-weight: 600; margin-bottom: 8px; }
+  .placement-preview .pp-chips { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+  .placement-preview .pp-chip { padding: 3px 8px; background: #161a22; border-radius: 6px; color: #b9c0cc; }
+
+  /* Hide edit buttons for non-admin */
+  body:not(.is-admin) .admin-only { display: none !important; }
+  body:not(.is-admin) input[type="number"] { pointer-events: none; opacity: 0.7; }
+
+  @media (max-width: 768px) {
+    body { flex-direction: column; }
+    aside { width: 100%; height: auto; position: static; display: flex; flex-wrap: wrap; gap: 4px; padding: 10px; border-bottom: 1px solid #222a36; }
+    aside h1 { width: 100%; font-size: 15px; margin-bottom: 8px; text-align: center; }
+    .auth-status { width: 100%; justify-content: center; margin-bottom: 8px; }
+    .nav-btn { width: auto; flex: 1 1 30%; text-align: center; padding: 8px 4px; font-size: 12px; margin-bottom: 0; }
+    main { padding: 12px; }
+    h2 { font-size: 18px; margin-bottom: 10px; }
+    h3 { font-size: 14px; margin: 15px 0 8px; }
+    .stage-header { font-size: 16px; margin: 15px 0 10px; }
+    .stats { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .stat { padding: 10px; }
+    .stat .num { font-size: 20px; }
+    .stat .label { font-size: 11px; }
+    .row { flex-direction: column; gap: 8px; align-items: stretch; }
+    input, select, .btn { padding: 10px; font-size: 13px; width: 100%; }
+    .actions { flex-direction: column; align-items: stretch; }
+    .actions select, .actions .btn { width: 100%; margin-bottom: 5px; }
+    .team-select { grid-template-columns: 1fr; padding: 8px; max-height: 180px; }
+    .detail-header { padding: 14px; }
+    .detail-header .meta { font-size: 12px; margin-bottom: 10px; }
+    .tourn-card { padding: 12px; }
+    .tourn-card .title { font-size: 14px; }
+    .tourn-card .meta { font-size: 11px; gap: 6px; }
+    .match-row { padding: 10px; gap: 6px; flex-direction: column; align-items: stretch; text-align: center; }
+    .match-row .team-a, .match-row .team-b { text-align: center; font-weight: 600; font-size: 13px; }
+    .match-row input[type=number] { width: 60px; margin: 0 auto; padding: 8px; }
+    .match-row .score-inputs { display: flex; justify-content: center; align-items: center; gap: 10px; }
+    .match-row select.ko-select { max-width: 100%; padding: 8px; font-size: 13px; }
+    .wow-match-card { padding: 12px; }
+    .wow-header { flex-direction: row; text-align: center; font-size: 12px; padding-bottom: 8px; margin-bottom: 10px; gap: 5px; }
+    .wow-score { font-size: 15px; }
+    .wow-score span { margin: 0 4px; }
+    .wow-players { grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; }
+    .wow-player-row { padding: 4px 0; }
+    .modal { padding: 10px; }
+    .modal-content { max-height: 95vh; }
+    .modal-header { padding: 12px 15px; }
+    .modal-body { padding: 12px 15px; }
+    .modal-actions { padding: 10px 15px; }
+    .wow-modal-players { grid-template-columns: 1fr; gap: 15px; }
+    .wow-modal-score-row { font-size: 14px; }
+    .wow-modal-score-row input { width: 50px; padding: 6px; font-size: 14px; }
+    .wow-player-input-group input { width: 60px; padding: 6px; }
+    .tab-btn { padding: 8px 12px; font-size: 13px; }
+    .squad-grid { grid-template-columns: 1fr; gap: 10px; }
+    .rank-grid { grid-template-columns: 1fr; }
+    table { font-size: 12px; }
+    th, td { padding: 8px 10px; white-space: nowrap; }
+    .compact-table th, .compact-table td { padding: 6px 8px; white-space: nowrap; }
+    .squad-select-box .team-select { grid-template-columns: 1fr; }
+    .perf-tabs { flex-direction: column; }
+    .record-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .record-card { padding: 12px; }
+    .record-card .record-icon { font-size: 20px; margin-bottom: 5px; }
+    .record-card .record-value { font-size: 15px; }
+    .record-card .record-detail { font-size: 11px; }
+    .leader-item { padding: 10px; gap: 8px; }
+    .leader-item .info .name { font-size: 13px; }
+    .leader-item .value { font-size: 14px; }
+    .picker-row { flex-direction: column; align-items: stretch; gap: 10px; }
+    .logo-presets, .color-presets { max-width: 100%; }
+    .team-color-input { width: 44px !important; height: 44px; }
+    .archive-row { padding: 10px; gap: 8px; }
+    .team-chip { font-size: 12px; padding: 2px 8px 2px 4px; }
+    .team-chip.compact { font-size: 11px; }
+    .next-format-box .config-grid { grid-template-columns: 1fr; }
+    .season-detail-grid { grid-template-columns: 1fr; gap: 10px; }
+    .sd-field-group { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<aside>
+  <h1>🎯 PUBG Manager</h1>
+  
+  <!-- Auth Section -->
+  <div class="auth-status viewer" id="auth-status">
+    <div><span class="dot"></span><span id="auth-text">View Only</span></div>
+    <button class="auth-btn" id="auth-btn" onclick="handleAuthClick()">Login</button>
+  </div>
+
+  <button class="nav-btn active" data-page="dashboard">Dashboard</button>
+  <button class="nav-btn" data-page="tournaments">Tournaments</button>
+  <button class="nav-btn" data-page="teams">Teams</button>
+  <button class="nav-btn" data-page="players">Players</button>
+  <button class="nav-btn" data-page="performance">Performance</button>
+  <button class="nav-btn" data-page="hall">Hall of Fame</button>
+</aside>
+
+<main>
+  <section id="page-dashboard" class="page active">
+    <h2>Dashboard</h2>
+    <div class="stats" id="stats"></div>
+    <h3>Recent Tournaments</h3>
+    <div id="recent"></div>
+  </section>
+
+  <section id="page-tournaments" class="page">
+    <div class="actions" style="justify-content:space-between; margin-bottom:16px">
+      <h2 style="margin:0">Tournaments</h2>
+      <button class="btn small admin-only" onclick="toggleCreateForm()">+ New</button>
+    </div>
+    <form class="card" id="form-tournament" style="display:none">
+      <div class="row">
+        <input name="name" placeholder="Tournament name *" required />
+        <input name="season" placeholder="Season No. (e.g. S1)" />
+        <input name="date" type="date" />
+        <input name="prize" placeholder="Prize (৳)" />
+      </div>
+      <div class="row">
+        <select name="format" id="format-select">
+          <option value="rr_single">Single Round Robin</option>
+          <option value="rr_double">Double Round Robin</option>
+          <option value="knockout">Single Elimination (Knockout)</option>
+          <option value="group_knockout">Group + Knockout</option>
+          <option value="league_knockout">League + Knockout</option>
+          <option value="tvt">Team vs Team (Best of X)</option>
+          <option value="br">Battle Royale (PUBG)</option>
+        </select>
+        <select name="mode" id="mode-select">
+          <option value="standard">Standard Mode</option>
+          <option value="wow">WOW Mode (Player Kills)</option>
+        </select>
+      </div>
+      <div class="row" id="format-config"></div>
+      <div>
+        <p class="small" style="margin-bottom:8px">Select teams & squads</p>
+        <div class="team-select" id="team-select"></div>
+        <div id="squad-selection-area" style="margin-top: 10px;"></div>
+      </div>
+      <div class="actions">
+        <button type="submit" class="btn">Create Tournament</button>
+        <button type="button" class="btn ghost" onclick="toggleCreateForm(false)">Cancel</button>
+      </div>
+    </form>
+    <div id="list-tournaments"></div>
+  </section>
+
+  <section id="page-tournament-detail" class="page">
+    <div id="tournament-detail"></div>
+  </section>
+
+  <section id="page-teams" class="page">
+    <h2>Teams</h2>
+    <form class="card admin-only" id="form-team">
+      <div class="row">
+        <input name="name" placeholder="Team name *" required oninput="updateTeamPreview()" />
+        <input name="tag" placeholder="Tag (e.g. TG)" />
+        <select name="captainId" id="captain-select"></select>
+      </div>
+      <div class="picker-row">
+        <div class="picker-group" style="flex: 1; min-width: 260px;">
+          <span class="picker-label">Logo — upload from gallery or pick emoji</span>
+          <div class="logo-picker">
+            <div class="logo-upload-box" id="logo-upload-box" onclick="document.getElementById('logo-file-input').click()" title="Upload image">
+              <img id="logo-preview" src="" style="display:none;" alt="logo" />
+              <span class="placeholder" id="logo-placeholder">🎯</span>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <button type="button" class="btn ghost small" onclick="document.getElementById('logo-file-input').click()">📷 Upload Image</button>
+              <button type="button" class="btn ghost small" id="logo-clear-btn" onclick="clearLogoImage()" style="display:none;">✕ Remove</button>
+            </div>
+            <input type="file" id="logo-file-input" accept="image/*" style="display:none;" onchange="handleLogoUpload(this)" />
+          </div>
+          <div class="logo-presets" id="logo-presets" style="margin-top:4px;">
+            <span class="logo-preset" onclick="pickLogo('🎯')">🎯</span>
+            <span class="logo-preset" onclick="pickLogo('🔥')">🔥</span>
+            <span class="logo-preset" onclick="pickLogo('⚡')">⚡</span>
+            <span class="logo-preset" onclick="pickLogo('🦅')">🦅</span>
+            <span class="logo-preset" onclick="pickLogo('🐉')">🐉</span>
+            <span class="logo-preset" onclick="pickLogo('💀')">💀</span>
+            <span class="logo-preset" onclick="pickLogo('🦁')">🦁</span>
+            <span class="logo-preset" onclick="pickLogo('🐺')">🐺</span>
+            <span class="logo-preset" onclick="pickLogo('🛡️')">🛡️</span>
+            <span class="logo-preset" onclick="pickLogo('⚔️')">⚔️</span>
+            <span class="logo-preset" onclick="pickLogo('👑')">👑</span>
+            <span class="logo-preset" onclick="pickLogo('🌟')">🌟</span>
+            <span class="logo-preset" onclick="pickLogo('🎮')">🎮</span>
+            <span class="logo-preset" onclick="pickLogo('🐯')">🐯</span>
+            <span class="logo-preset" onclick="pickLogo('🦂')">🦂</span>
+            <span class="logo-preset" onclick="pickLogo('🐍')">🐍</span>
+          </div>
+        </div>
+        <div class="picker-group" style="flex: 1; min-width: 220px;">
+          <span class="picker-label">Team Color (background of the team chip)</span>
+          <div class="color-picker-row">
+            <input name="color" id="team-color-input" type="color" class="team-color-input" value="#f5a623" oninput="updateTeamPreview()" />
+            <div class="color-presets" id="color-presets">
+              <span class="color-preset" style="background:#f5a623" onclick="pickColor('#f5a623')"></span>
+              <span class="color-preset" style="background:#ff5b5b" onclick="pickColor('#ff5b5b')"></span>
+              <span class="color-preset" style="background:#6fa8ff" onclick="pickColor('#6fa8ff')"></span>
+              <span class="color-preset" style="background:#5ad47a" onclick="pickColor('#5ad47a')"></span>
+              <span class="color-preset" style="background:#c084fc" onclick="pickColor('#c084fc')"></span>
+              <span class="color-preset" style="background:#22d3ee" onclick="pickColor('#22d3ee')"></span>
+              <span class="color-preset" style="background:#fb7185" onclick="pickColor('#fb7185')"></span>
+              <span class="color-preset" style="background:#fbbf24" onclick="pickColor('#fbbf24')"></span>
+              <span class="color-preset" style="background:#a3e635" onclick="pickColor('#a3e635')"></span>
+              <span class="color-preset" style="background:#f472b6" onclick="pickColor('#f472b6')"></span>
+              <span class="color-preset" style="background:#ef4444" onclick="pickColor('#ef4444')"></span>
+              <span class="color-preset" style="background:#3b82f6" onclick="pickColor('#3b82f6')"></span>
+              <span class="color-preset" style="background:#10b981" onclick="pickColor('#10b981')"></span>
+              <span class="color-preset" style="background:#8b5cf6" onclick="pickColor('#8b5cf6')"></span>
+              <span class="color-preset" style="background:#14b8a6" onclick="pickColor('#14b8a6')"></span>
+              <span class="color-preset" style="background:#eab308" onclick="pickColor('#eab308')"></span>
+            </div>
+          </div>
+        </div>
+        <div class="picker-group" style="flex: 1; min-width: 200px;">
+          <span class="picker-label">Live Preview</span>
+          <div class="team-preview-wrap" id="team-preview"></div>
+        </div>
+        <div style="display:flex; align-items:flex-end;">
+          <button type="submit" class="btn">Add Team</button>
+        </div>
+      </div>
+    </form>
+    <div class="table-wrap" id="list-teams"></div>
+  </section>
+
+  <section id="page-players" class="page">
+    <h2>Players</h2>
+    <form class="card admin-only" id="form-player">
+      <div class="row">
+        <input name="name" placeholder="Player name *" required />
+        <input name="pubgId" placeholder="PUBG ID" />
+        <button type="submit" class="btn">Add Player</button>
+      </div>
+    </form>
+    <div class="table-wrap" id="list-players"></div>
+  </section>
+
+  <section id="page-performance" class="page">
+    <h2>📊 Performance Records</h2>
+    <div class="perf-tabs">
+      <button class="perf-tab-btn active" onclick="switchPerfTab('teams', event)">Teams</button>
+      <button class="perf-tab-btn" onclick="switchPerfTab('players', event)">Players</button>
+    </div>
+    <div id="perf-teams" style="display:block;"><div class="table-wrap" id="perf-teams-table"></div></div>
+    <div id="perf-players" style="display:none;"><div class="table-wrap" id="perf-players-table"></div></div>
+  </section>
+
+  <section id="page-hall" class="page">
+    <h2>🏆 Hall of Fame</h2>
+    <div id="list-hall"></div>
+  </section>
+</main>
+
+<!-- Global Modal -->
+<div class="modal" id="modal" style="display:none">
+  <div class="modal-content">
+    <div class="modal-header"><h3 id="modal-title" style="margin:0"></h3></div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn admin-only" id="modal-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Login Modal -->
+<div class="modal" id="login-modal" style="display:none">
+  <div class="modal-content" style="max-width: 400px;">
+    <div class="modal-header"><h3 style="margin:0">Admin Login</h3></div>
+    <div class="modal-body">
+      <p class="small" style="margin-bottom: 12px; color: #8a94a6;">Only admins can edit data.</p>
+      <input type="email" id="login-email" placeholder="Email" style="width: 100%; margin-bottom: 10px;" />
+      <input type="password" id="login-password" placeholder="Password" style="width: 100%; margin-bottom: 10px;" />
+      <p id="login-error" style="color: #ff5b5b; font-size: 12px; display: none;"></p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="document.getElementById('login-modal').style.display='none'">Cancel</button>
+      <button class="btn" id="login-submit-btn">Login</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   FIREBASE CONFIG & INIT
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyAKyCmgfSb9tbtoob-_MiBwmmkeme0mFgY",
+  authDomain: "pubg-44c65.firebaseapp.com",
+  projectId: "pubg-44c65",
+  storageBucket: "pubg-44c65.firebasestorage.app",
+  messagingSenderId: "705672787191",
+  appId: "1:705672787191:web:e1b5c72990ea4c891a0ff2",
+  measurementId: "G-VNH5K25YHC"
+};
+
+// Initialize Firebase
+firebase.initializeApp(firebaseConfig);
+const firestore = firebase.firestore();
+const auth = firebase.auth();
+
+/* ============================================================
+   STATE & GLOBAL VARS
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+let db = { tournaments: [], teams: [], players: [] }; // Default empty structure
+let currentUser = null;
+let currentTournamentId = null;
+let currentDetailTab = 'matches';
+let currentLogo = "🎯";
+let isDataLoaded = false;
+
+const PLACEMENT_PRESETS = {
+  standard: [10, 6, 5, 4, 3, 2, 1, 1],
+  pubgpc: [8, 5, 4, 3, 2, 1, 1, 1],
+  pmpl: [10, 6, 5, 4, 3, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]
+};
+
+/* ============================================================
+   AUTHENTICATION & DATA LOADING
+   ============================================================ */
+auth.onAuthStateChanged(user => {
+  currentUser = user;
+  const body = document.body;
+  const authText = $("#auth-text");
+  const authBtn = $("#auth-btn");
+  const authStatus = $("#auth-status");
+
+  if (user) {
+    body.classList.add("is-admin");
+    authStatus.className = "auth-status admin";
+    authText.textContent = "Admin Mode";
+    authBtn.textContent = "Logout";
+  } else {
+    body.classList.remove("is-admin");
+    authStatus.className = "auth-status viewer";
+    authText.textContent = "View Only";
+    authBtn.textContent = "Login";
+  }
+  
+  if (!isDataLoaded) loadData();
+});
+
+function handleAuthClick() {
+  if (currentUser) {
+    auth.signOut().then(() => {
+      alert("Logged out successfully.");
+    });
+  } else {
+    $("#login-email").value = "";
+    $("#login-password").value = "";
+    $("#login-error").style.display = "none";
+    $("#login-modal").style.display = "flex";
+  }
+}
+
+$("#login-submit-btn").onclick = () => {
+  const email = $("#login-email").value;
+  const pass = $("#login-password").value;
+  const btn = $("#login-submit-btn");
+  const err = $("#login-error");
+
+  if (!email || !pass) return alert("Please enter email and password.");
+
+  btn.disabled = true;
+  btn.textContent = "Logging in...";
+  err.style.display = "none";
+
+  auth.signInWithEmailAndPassword(email, pass)
+    .then(() => {
+      $("#login-modal").style.display = "none";
+      btn.disabled = false;
+      btn.textContent = "Login";
+    })
+    .catch(error => {
+      err.textContent = error.message;
+      err.style.display = "block";
+      btn.disabled = false;
+      btn.textContent = "Login";
+    });
+};
+
+function loadData() {
+  isDataLoaded = true;
+  // Listen to real-time changes
+  firestore.collection("pubg_data").doc("main").onSnapshot((doc) => {
+    if (doc.exists) {
+      db = doc.data();
+      
+      // Backfill older data
+      if (!db.teams) db.teams = [];
+      if (!db.players) db.players = [];
+      if (!db.tournaments) db.tournaments = [];
+      
+      db.teams = db.teams.map(t => ({ ...t, logo: t.logo || "🎯", color: t.color || "#f5a623" }));
+      db.tournaments = db.tournaments.map(t => {
+        if (t.format === 'br' && (!t.config || !t.config.placementPoints)) {
+          t.config = t.config || {};
+          t.config.placementPoints = [10, 6, 5, 4, 3, 2, 1, 1];
+        }
+        return t;
+      });
+      
+      renderAll();
+    } else {
+      // First time setup: If Firestore is empty, try pushing local data
+      const localData = localStorage.getItem("pubg_db_v3");
+      if (localData && currentUser) {
+        if (confirm("No cloud data found. Upload your local data to the cloud?")) {
+          db = JSON.parse(localData);
+          save();
+        }
+      } else {
+        renderAll();
+      }
+    }
+  }, (error) => {
+    console.error("Error loading data:", error);
+    alert("Error loading data. Check your internet or Firebase rules.");
+  });
+}
+
+function save() {
+  if (!currentUser) {
+    alert("You are in View Only mode. Please login as Admin to save changes.");
+    return;
+  }
+  firestore.collection("pubg_data").doc("main").set(db)
+    .then(() => {
+      console.log("Data saved to cloud");
+      localStorage.setItem("pubg_db_v3", JSON.stringify(db)); // Backup locally
+    })
+    .catch(e => {
+      console.error("Save error:", e);
+      alert("Error saving data: " + e.message);
+    });
+}
+
+/* ============================================================
+   LOGO / COLOR HELPERS
+   ============================================================ */
+function isImageLogo(logo) { return typeof logo === 'string' && logo.startsWith('data:image'); }
+function pickLogo(emoji) { currentLogo = emoji; updateLogoUI(); }
+function clearLogoImage() { if (isImageLogo(currentLogo)) { currentLogo = "🎯"; updateLogoUI(); } }
+function handleLogoUpload(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  if (!file.type.startsWith('image/')) return alert('Please select an image file.');
+  if (file.size > 5 * 1024 * 1024) return alert('Image is too large. Please pick a file under 5MB.');
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      const SIZE = 128;
+      const canvas = document.createElement('canvas');
+      canvas.width = SIZE; canvas.height = SIZE;
+      const ctx = canvas.getContext('2d');
+      const minDim = Math.min(img.width, img.height);
+      ctx.drawImage(img, (img.width - minDim)/2, (img.height - minDim)/2, minDim, minDim, 0, 0, SIZE, SIZE);
+      let dataUrl = canvas.toDataURL('image/png');
+      if (dataUrl.length > 40000) dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      currentLogo = dataUrl;
+      updateLogoUI();
+    };
+    img.onerror = function() { alert('Could not read that image.'); };
+    img.src = e.target.result;
+  };
+  reader.onerror = function() { alert('Could not read that file.'); };
+  reader.readAsDataURL(file);
+  input.value = '';
+}
+function updateLogoUI() {
+  const preview = $("#logo-preview");
+  const placeholder = $("#logo-placeholder");
+  const clearBtn = $("#logo-clear-btn");
+  if (!preview) return;
+  if (isImageLogo(currentLogo)) {
+    preview.src = currentLogo; preview.style.display = 'block';
+    placeholder.style.display = 'none';
+    clearBtn.style.display = 'inline-block';
+  } else {
+    preview.style.display = 'none'; preview.removeAttribute('src');
+    placeholder.textContent = currentLogo || '🎯';
+    placeholder.style.display = 'block';
+    clearBtn.style.display = 'none';
+  }
+  updateTeamPreview();
+}
+function pickColor(hex) { const inp = $("#team-color-input"); if (inp) { inp.value = hex; updateTeamPreview(); } }
+function contrastColor(hex) {
+  if (!hex || !hex.startsWith('#')) return '#fff';
+  let h = hex.slice(1);
+  if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  if (h.length !== 6) return '#fff';
+  const r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
+  return ((0.299*r + 0.587*g + 0.114*b) / 255) > 0.55 ? '#111' : '#fff';
+}
+function teamObj(id) { return db.teams.find(t => t.id === id); }
+function teamName(id) { const t = teamObj(id); return t ? t.name : "—"; }
+function teamColor(id) { return teamObj(id)?.color || "#f5a623"; }
+function teamLogo(id) { return teamObj(id)?.logo || "🎯"; }
+function escapeHtml(str) {
+  return String(str == null ? '' : str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function teamChipHtml(name, color, logo, compact) {
+  const textColor = contrastColor(color);
+  const isImg = isImageLogo(logo);
+  const logoHtml = isImg ? `<img src="${logo}" class="team-logo-img" alt="" />` : `<span class="team-logo-emoji">${logo || '🎯'}</span>`;
+  return `<span class="${compact ? 'team-chip compact' : 'team-chip'}" style="background:${color}; color:${textColor};">${logoHtml}<span class="tc-name">${escapeHtml(name)}</span></span>`;
+}
+function teamDisplay(id, opts = {}) {
+  const t = teamObj(id);
+  if (!t) return `<span style="color:#6b7482">—</span>`;
+  return teamChipHtml(t.name, t.color || "#f5a623", t.logo || "🎯", !!opts.compact);
+}
+function teamDisplayText(id) {
+  const t = teamObj(id);
+  if (!t) return "—";
+  const logo = t.logo || "🎯";
+  return `${isImageLogo(logo) ? "🖼️" : logo} ${t.name}`;
+}
+function updateTeamPreview() {
+  const wrap = $("#team-preview");
+  if (!wrap) return;
+  const form = $("#form-team");
+  const name = (form.name.value || "").trim() || "Team Name";
+  const color = $("#team-color-input").value || "#f5a623";
+  wrap.innerHTML = teamChipHtml(name, color, currentLogo, false);
+}
+
+/* ============================================================
+   NAV
+   ============================================================ */
+function showPage(id) {
+  $$(".page").forEach(p => p.classList.remove("active"));
+  $$(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.page === id));
+  const p = document.getElementById("page-" + id);
+  if (p) p.classList.add("active");
+}
+$$(".nav-btn").forEach(b => b.onclick = () => { currentTournamentId = null; showPage(b.dataset.page); });
+function switchPerfTab(tab, evt) {
+  $$(".perf-tab-btn").forEach(b => b.classList.remove("active"));
+  (evt?.target || document.activeElement).classList.add("active");
+  if (tab === 'teams') { $("#perf-teams").style.display = 'block'; $("#perf-players").style.display = 'none'; }
+  else { $("#perf-teams").style.display = 'none'; $("#perf-players").style.display = 'block'; }
+}
+
+/* ============================================================
+   FORMS
+   ============================================================ */
+$("#form-player").onsubmit = e => {
+  e.preventDefault();
+  if (!currentUser) return alert("Admin only!");
+  const f = e.target;
+  db.players.push({ id: uid(), name: f.name.value.trim(), pubgId: f.pubgId.value.trim() });
+  f.reset(); save();
+};
+$("#form-team").onsubmit = e => {
+  e.preventDefault();
+  if (!currentUser) return alert("Admin only!");
+  const f = e.target;
+  if(!f.captainId.value) return alert("Please select a captain first.");
+  db.teams.push({
+    id: uid(), name: f.name.value.trim(), tag: f.tag.value.trim().toUpperCase(),
+    captainId: f.captainId.value, logo: currentLogo || "🎯", color: f.color.value || "#f5a623"
+  });
+  f.reset(); currentLogo = "🎯"; updateLogoUI(); pickColor("#f5a623"); save();
+};
+function remove(type, id) {
+  if (!currentUser) return alert("Admin only!");
+  if (!confirm("Delete this item?")) return;
+  db[type] = db[type].filter(x => x.id !== id);
+  if (type === "players") db.teams = db.teams.map(t => t.captainId === id ? { ...t, captainId: "" } : t);
+  save();
+}
+window.remove = remove; window.pickLogo = pickLogo; window.pickColor = pickColor;
+window.clearLogoImage = clearLogoImage; window.handleLogoUpload = handleLogoUpload;
+window.updateTeamPreview = updateTeamPreview; window.handleAuthClick = handleAuthClick;
+
+/* ============================================================
+   TOURNAMENT FORM
+   ============================================================ */
+function toggleCreateForm(show) {
+  const form = $("#form-tournament");
+  const willShow = show !== undefined ? show : form.style.display === "none";
+  form.style.display = willShow ? "flex" : "none";
+  if (willShow) { renderFormatConfig(); renderTeamSelect(); $("#squad-selection-area").innerHTML = ""; }
+}
+$("#format-select").onchange = () => {
+  renderFormatConfig();
+  $("#mode-select").style.display = $("#format-select").value === 'br' ? 'none' : 'block';
+};
+
+function renderFormatConfig() {
+  const format = $("#format-select").value;
+  const c = $("#format-config"); c.innerHTML = "";
+  const koRuleHTML = `
+    <select name="koRule">
+      <option value="standard">Standard Seeding (1v4, 2v3)</option>
+      <option value="cross">Alternative Seeding (1v3, 2v4)</option>
+      <option value="ipl">IPL Style Playoffs (Top 4)</option>
+    </select>`;
+
+  if (format === "br") {
+    c.innerHTML = `
+      <input name="matchCount" type="number" placeholder="Matches" value="6" min="1" style="flex:1; min-width:100px;" />
+      <input name="killPoints" type="number" placeholder="Pts/kill" value="1" min="0" style="flex:1; min-width:100px;" />
+      <select name="placementPreset" id="placement-preset" onchange="onPlacementPresetChange()" style="flex:2; min-width:190px;">
+        <option value="standard">Placement: Standard (10-6-5-4-3-2-1-1)</option>
+        <option value="pubgpc">Placement: PUBG PC (8-5-4-3-2-1-1-1)</option>
+        <option value="pmpl">Placement: PMPL (16 positions)</option>
+        <option value="custom">Placement: Custom...</option>
+      </select>
+      <input name="placementCustom" id="placement-custom" placeholder="e.g. 10,6,5,4,3,2,1,1,0,0" style="display:none; flex:2; min-width:180px;" />
+    `;
+  }
+  else if (format === "tvt") c.innerHTML = `<input name="bestOf" type="number" placeholder="Best of (e.g. 3)" value="3" min="1" />`;
+  else if (format === "knockout") c.innerHTML = koRuleHTML;
+  else if (format === "group_knockout") c.innerHTML = `<input name="groupSize" type="number" placeholder="Teams per group (e.g. 4)" value="4" min="2" /><input name="advancePerGroup" type="number" placeholder="Top teams per group (e.g. 2)" value="2" min="1" />${koRuleHTML}`;
+  else if (format === "league_knockout") c.innerHTML = `<select name="leagueFormat"><option value="rr_single">League: Single Round Robin</option><option value="rr_double">League: Double Round Robin</option></select><input name="knockoutTeams" type="number" placeholder="Top teams to KO (e.g. 4, 8)" value="4" min="2" />${koRuleHTML}`;
+}
+
+function onPlacementPresetChange() {
+  const preset = $("#placement-preset")?.value;
+  const customInput = $("#placement-custom");
+  if (customInput) customInput.style.display = preset === 'custom' ? 'block' : 'none';
+}
+window.onPlacementPresetChange = onPlacementPresetChange;
+
+function renderTeamSelect() {
+  const c = $("#team-select");
+  if (db.teams.length === 0) { c.innerHTML = `<p class="small">No teams yet. Add teams first.</p>`; return; }
+  c.innerHTML = db.teams.map(t =>
+    `<label><input type="checkbox" class="team-cb" value="${t.id}" onchange="toggleSquadSelection('${t.id}', this.checked)" /> ${teamDisplay(t.id)}${t.tag ? ` <span class="small">[${t.tag}]</span>` : ""}</label>`
+  ).join("");
+}
+function toggleSquadSelection(teamId, isChecked) {
+  const area = $("#squad-selection-area");
+  if (isChecked) {
+    const team = db.teams.find(x => x.id === teamId);
+    area.insertAdjacentHTML('beforeend', `
+      <div class="squad-select-box" id="squad-box-${teamId}">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span class="small" style="font-weight:bold;">${teamChipHtml(team.name, team.color, team.logo, true)} Squad</span>
+          <span class="small" style="cursor:pointer; color:#8a94a6; text-decoration:underline;" onclick="toggleAllSquadPlayers('${teamId}')">Select/Deselect All</span>
+        </div>
+        <div class="team-select">${db.players.map(p => `<label><input type="checkbox" value="${p.id}" class="squad-player-${teamId}" checked /> <span style="font-size:12px;">${p.name}</span></label>`).join("")}</div>
+      </div>`);
+  } else {
+    const box = document.getElementById(`squad-box-${teamId}`);
+    if (box) box.remove();
+  }
+}
+function toggleAllSquadPlayers(teamId) {
+  const checkboxes = document.querySelectorAll(`.squad-player-${teamId}`);
+  const allChecked = [...checkboxes].every(cb => cb.checked);
+  checkboxes.forEach(cb => cb.checked = !allChecked);
+}
+window.toggleSquadSelection = toggleSquadSelection;
+window.toggleAllSquadPlayers = toggleAllSquadPlayers;
+
+$("#form-tournament").onsubmit = e => {
+  e.preventDefault();
+  if (!currentUser) return alert("Admin only!");
+  const f = e.target;
+  const format = f.format.value;
+  const mode = format === 'br' ? 'standard' : f.mode.value;
+  const teamIds = [...$$("#team-select input.team-cb:checked")].map(c => c.value);
+  if (teamIds.length < 2) return alert("Select at least 2 teams.");
+  if (format === "tvt" && teamIds.length !== 2) return alert("Team vs Team needs exactly 2 teams.");
+  if (format === "knockout" && teamIds.length < 2) return alert("Knockout needs at least 2 teams.");
+
+  const teamSquads = {};
+  for (const tid of teamIds) {
+    const checkedPlayers = [...document.querySelectorAll(`.squad-player-${tid}:checked`)].map(cb => cb.value);
+    if (checkedPlayers.length === 0) return alert(`Please select at least 1 player for the team.`);
+    teamSquads[tid] = checkedPlayers;
+  }
+
+  const config = {};
+  if (format === "br") {
+    config.matchCount = Math.max(1, +f.matchCount.value || 1);
+    config.killPoints = Math.max(0, +f.killPoints.value || 1);
+    const preset = f.placementPreset.value;
+    let placementPoints;
+    if (preset === 'standard') placementPoints = [...PLACEMENT_PRESETS.standard];
+    else if (preset === 'pubgpc') placementPoints = [...PLACEMENT_PRESETS.pubgpc];
+    else if (preset === 'pmpl') placementPoints = [...PLACEMENT_PRESETS.pmpl];
+    else {
+      const custom = (f.placementCustom.value || '').split(',').map(s => Math.max(0, parseInt(s.trim()) || 0));
+      placementPoints = custom.length > 0 && custom.some(x => x > 0) ? custom : [...PLACEMENT_PRESETS.standard];
+    }
+    config.placementPoints = placementPoints;
+  }
+  if (format === "tvt") config.bestOf = Math.max(1, +f.bestOf.value || 1);
+  if (format === "knockout") config.koRule = f.koRule.value;
+  if (format === "group_knockout") { config.groupSize = Math.max(2, +f.groupSize.value || 4); config.advancePerGroup = Math.max(1, +f.advancePerGroup.value || 2); config.koRule = f.koRule.value; }
+  if (format === "league_knockout") { config.leagueFormat = f.leagueFormat.value; config.knockoutTeams = Math.max(2, +f.knockoutTeams.value || 4); config.koRule = f.koRule.value; }
+
+  db.tournaments.push({
+    id: uid(), name: f.name.value.trim(), season: f.season.value.trim(), date: f.date.value,
+    prize: f.prize.value.trim(), format, mode, teamIds, teamSquads, config,
+    matches: generateFixtures(format, teamIds, config), status: "upcoming", winner: ""
+  });
+  f.reset(); $("#format-config").innerHTML = ""; $("#mode-select").style.display = "block";
+  renderTeamSelect(); $("#squad-selection-area").innerHTML = ""; toggleCreateForm(false); save();
+};
+
+/* ============================================================
+   FIXTURES
+   ============================================================ */
+function generateFixtures(format, teamIds, config) {
+  if (format === "br") return generateBR(config.matchCount);
+  if (format === "tvt") return generateTVT(teamIds, config.bestOf);
+  if (format === "rr_single") return generateRR(teamIds, false).map(m => ({...m, stage: 'league'}));
+  if (format === "rr_double") return generateRR(teamIds, true).map(m => ({...m, stage: 'league'}));
+  if (format === "knockout") return generateKnockout(teamIds, config.koRule).map(m => ({...m, stage: 'knockout'}));
+  if (format === "group_knockout") return generateGroupKnockout(teamIds, config);
+  if (format === "league_knockout") return generateLeagueKnockout(teamIds, config);
+  return [];
+}
+function generateBR(count) {
+  const arr = [];
+  for (let i = 1; i <= count; i++) arr.push({ id: uid(), matchNo: i, results: null, status: "upcoming" });
+  return arr;
+}
+function generateTVT(teamIds, bestOf) {
+  const [a, b] = teamIds;
+  const arr = [];
+  for (let i = 1; i <= bestOf; i++) arr.push({ id: uid(), matchNo: i, teamA: a, teamB: b, scoreA: 0, scoreB: 0, winner: null });
+  return arr;
+}
+function generateRR(teamIds, double) {
+  const teams = [...teamIds];
+  if (teams.length % 2) teams.push(null);
+  const n = teams.length, rounds = n - 1;
+  const matches = [];
+  const legs = double ? 2 : 1;
+  for (let leg = 1; leg <= legs; leg++) {
+    const arr = [...teams];
+    for (let r = 0; r < rounds; r++) {
+      for (let i = 0; i < n / 2; i++) {
+        const a = arr[i], b = arr[n - 1 - i];
+        if (a && b) {
+          const [tA, tB] = leg === 2 ? [b, a] : [a, b];
+          matches.push({ id: uid(), round: r + 1 + (leg - 1) * rounds, leg, teamA: tA, teamB: tB, scoreA: 0, scoreB: 0, winner: null });
+        }
+      }
+      arr.splice(1, 0, arr.pop());
+    }
+  }
+  return matches;
+}
+function generateKnockout(teamIds, koRule) {
+  let teams = [...teamIds];
+  if (teams.every(t => t === null)) {
+    const size = teams.length;
+    const totalRounds = Math.log2(size);
+    const matches = [];
+    for (let i = 0; i < size; i += 2) matches.push({ id: uid(), round: 1, teamA: null, teamB: null, scoreA: 0, scoreB: 0, winner: null });
+    for (let r = 2; r <= totalRounds; r++) {
+      const count = size / Math.pow(2, r);
+      for (let i = 0; i < count; i++) matches.push({ id: uid(), round: r, teamA: null, teamB: null, scoreA: 0, scoreB: 0, winner: null });
+    }
+    return matches;
+  }
+  const size = Math.pow(2, Math.ceil(Math.log2(teams.length)));
+  while (teams.length < size) teams.push(null);
+  let arranged = [];
+  if (size === 4 && koRule === 'cross') arranged = [teams[0], teams[2], teams[1], teams[3]];
+  else for (let i = 0; i < size / 2; i++) { arranged.push(teams[i]); arranged.push(teams[size - 1 - i]); }
+  const totalRounds = Math.log2(size);
+  const matches = [];
+  for (let i = 0; i < size; i += 2) matches.push({ id: uid(), round: 1, teamA: arranged[i], teamB: arranged[i + 1], scoreA: 0, scoreB: 0, winner: null });
+  for (let r = 2; r <= totalRounds; r++) {
+    const count = size / Math.pow(2, r);
+    for (let i = 0; i < count; i++) matches.push({ id: uid(), round: r, teamA: null, teamB: null, scoreA: 0, scoreB: 0, winner: null });
+  }
+  return matches;
+}
+function generateIPLKnockout() {
+  return [
+    { id: uid(), round: 1, name: "Qualifier 1", teamA: null, teamB: null, scoreA: 0, scoreB: 0, winner: null },
+    { id: uid(), round: 1, name: "Eliminator", teamA: null, teamB: null, scoreA: 0, scoreB: 0, winner: null },
+    { id: uid(), round: 2, name: "Qualifier 2", teamA: null, teamB: null, scoreA: 0, scoreB: 0, winner: null },
+    { id: uid(), round: 3, name: "Final", teamA: null, teamB: null, scoreA: 0, scoreB: 0, winner: null }
+  ];
+}
+function generateGroupKnockout(teamIds, config) {
+  const teams = [...teamIds];
+  const numGroups = Math.ceil(teams.length / config.groupSize);
+  let matches = [];
+  for (let g = 0; g < numGroups; g++) {
+    const label = String.fromCharCode(65 + g);
+    const group = teams.slice(g * config.groupSize, (g + 1) * config.groupSize);
+    if (group.length < 2) continue;
+    generateRR(group, false).forEach(m => matches.push({ ...m, group: label, stage: 'group' }));
+  }
+  let koMatches;
+  if (config.koRule === 'ipl') koMatches = generateIPLKnockout();
+  else {
+    const totalAdvancing = numGroups * config.advancePerGroup;
+    const koSize = Math.pow(2, Math.ceil(Math.log2(totalAdvancing)));
+    koMatches = generateKnockout(new Array(koSize).fill(null));
+  }
+  koMatches.forEach(m => matches.push({ ...m, stage: 'knockout' }));
+  return matches;
+}
+function generateLeagueKnockout(teamIds, config) {
+  let matches = [];
+  generateRR(teamIds, config.leagueFormat === 'rr_double').forEach(m => matches.push({ ...m, stage: 'league' }));
+  let koMatches;
+  if (config.koRule === 'ipl') koMatches = generateIPLKnockout();
+  else {
+    const koSize = Math.pow(2, Math.ceil(Math.log2(config.knockoutTeams)));
+    koMatches = generateKnockout(new Array(koSize).fill(null));
+  }
+  koMatches.forEach(m => matches.push({ ...m, stage: 'knockout' }));
+  return matches;
+}
+function propagateKnockout(t) {
+  const rounds = {};
+  t.matches.filter(m => m.stage === 'knockout' || (!m.stage && t.format === 'knockout')).forEach(m => {
+    (rounds[m.round] = rounds[m.round] || []).push(m);
+  });
+  const keys = Object.keys(rounds).map(Number).sort((a, b) => a - b);
+  keys.forEach(r => {
+    rounds[r].forEach((m, idx) => {
+      if (!m.winner || m.winner === "draw") return;
+      const next = rounds[r + 1];
+      if (!next) return;
+      const nm = next[Math.floor(idx / 2)];
+      if (!nm) return;
+      if (idx % 2 === 0) nm.teamA = m.winner;
+      else nm.teamB = m.winner;
+    });
+  });
+}
+function propagateIPLKnockout(t) {
+  const q1 = t.matches.find(m => m.name === 'Qualifier 1');
+  const elim = t.matches.find(m => m.name === 'Eliminator');
+  const q2 = t.matches.find(m => m.name === 'Qualifier 2');
+  const final = t.matches.find(m => m.name === 'Final');
+  if (q1 && elim && q2 && q1.winner && q1.winner !== 'draw' && elim.winner && elim.winner !== 'draw') {
+    const loserQ1 = q1.winner === q1.teamA ? q1.teamB : q1.teamA;
+    if (q2.teamA !== loserQ1 || q2.teamB !== elim.winner) {
+      q2.teamA = loserQ1; q2.teamB = elim.winner;
+      q2.scoreA = 0; q2.scoreB = 0; q2.winner = null;
+    }
+  } else if (q2) { q2.teamA = null; q2.teamB = null; q2.scoreA = 0; q2.scoreB = 0; q2.winner = null; }
+  if (q1 && q2 && final && q1.winner && q1.winner !== 'draw' && q2.winner && q2.winner !== 'draw') {
+    if (final.teamA !== q1.winner || final.teamB !== q2.winner) {
+      final.teamA = q1.winner; final.teamB = q2.winner;
+      final.scoreA = 0; final.scoreB = 0; final.winner = null;
+    }
+  } else if (final) { final.teamA = null; final.teamB = null; final.scoreA = 0; final.scoreB = 0; final.winner = null; }
+}
+function checkAndAdvanceTeams(t) {
+  if (t.format !== 'group_knockout' && t.format !== 'league_knockout') return;
+  const stageName = t.format === 'group_knockout' ? 'group' : 'league';
+  const stageMatches = t.matches.filter(m => m.stage === stageName);
+  const allCompleted = stageMatches.length > 0 && stageMatches.every(m => m.winner !== null && m.winner !== undefined);
+  if (!allCompleted) return;
+  let qualified = [];
+  if (t.format === 'group_knockout') {
+    const groups = {};
+    stageMatches.forEach(m => { if(m.group) groups[m.group] = true; });
+    const groupLabels = Object.keys(groups).sort();
+    let groupQualifiers = {};
+    groupLabels.forEach(g => {
+      groupQualifiers[g] = standingsH2H(t, 'group', g).slice(0, t.config.advancePerGroup).map(s => s.teamId);
+    });
+    if (groupLabels.length === 2) {
+      const A = groupQualifiers[groupLabels[0]] || [], B = groupQualifiers[groupLabels[1]] || [];
+      if(A[0] && B[1]) qualified.push(A[0], B[1]);
+      if(B[0] && A[1]) qualified.push(B[0], A[1]);
+      A.slice(2).forEach(id => qualified.push(id));
+      B.slice(2).forEach(id => qualified.push(id));
+    } else groupLabels.forEach(g => { qualified.push(...groupQualifiers[g]); });
+  } else qualified = standingsH2H(t, 'league').slice(0, t.config.knockoutTeams).map(s => s.teamId);
+  if (t.config.koRule === 'ipl') {
+    if (qualified.length < 4) return;
+    const q1 = t.matches.find(m => m.name === 'Qualifier 1');
+    const elim = t.matches.find(m => m.name === 'Eliminator');
+    if (q1 && elim && !q1.teamA) {
+      q1.teamA = qualified[0]; q1.teamB = qualified[1];
+      elim.teamA = qualified[2]; elim.teamB = qualified[3];
+    }
+    propagateIPLKnockout(t);
+    return;
+  }
+  if (qualified.length === 4) {
+    if (t.config.koRule === 'cross') qualified = [qualified[0], qualified[2], qualified[1], qualified[3]];
+    else qualified = [qualified[0], qualified[3], qualified[1], qualified[2]];
+  } else if (qualified.length === 8) {
+    qualified = [qualified[0], qualified[7], qualified[3], qualified[4], qualified[1], qualified[6], qualified[2], qualified[5]];
+  }
+  const koRound1 = t.matches.filter(m => m.stage === 'knockout' && m.round === 1);
+  let qIndex = 0;
+  koRound1.forEach(m => {
+    if (m.winner === null || m.winner === undefined) {
+      m.teamA = qualified[qIndex] || null;
+      m.teamB = qualified[qIndex + 1] || null;
+      qIndex += 2;
+    } else qIndex += 2;
+  });
+  propagateKnockout(t);
+}
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+const playerName = id => db.players.find(p => p.id === id)?.name || "Unknown";
+const statusBadge = s => `<span class="badge ${s}">${s}</span>`;
+const FORMAT_LABEL = { br: "Battle Royale", tvt: "Team vs Team", rr_single: "Single Round Robin", rr_double: "Double Round Robin", knockout: "Knockout", group_knockout: "Group + Knockout", league_knockout: "League + Knockout" };
+
+/* ============================================================
+   RENDERERS
+   ============================================================ */
+function renderDashboard() {
+  const completed = db.tournaments.filter(t => t.status === "completed").length;
+  $("#stats").innerHTML = `
+    <div class="stat"><div class="num">${db.tournaments.length}</div><div class="label">Tournaments</div></div>
+    <div class="stat"><div class="num">${db.teams.length}</div><div class="label">Teams</div></div>
+    <div class="stat"><div class="num">${db.players.length}</div><div class="label">Players</div></div>
+    <div class="stat"><div class="num">${completed}</div><div class="label">Completed</div></div>`;
+  const recent = [...db.tournaments].sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 5);
+  $("#recent").innerHTML = recent.length ? recent.map(t => `
+    <div class="tourn-card" onclick="openTournament('${t.id}')">
+      <div class="title">${escapeHtml(t.name)} ${t.season ? `<span class="small">(${escapeHtml(t.season)})</span>` : ""}</div>
+      <div class="meta">
+        <span>${FORMAT_LABEL[t.format] || t.format} ${t.mode === 'wow' ? '· WOW' : ''}</span>
+        <span>${t.date || "—"}</span>
+        <span>${statusBadge(t.status)}</span>
+      </div>
+    </div>`).join("") : `<div class="empty">No tournaments yet.</div>`;
+}
+function renderTournaments() {
+  $("#list-tournaments").innerHTML = db.tournaments.length ? db.tournaments.map(t => `
+    <div class="tourn-card" onclick="openTournament('${t.id}')">
+      <div class="title">${escapeHtml(t.name)} ${t.season ? `<span class="small">(${escapeHtml(t.season)})</span>` : ""}</div>
+      <div class="meta">
+        <span>${FORMAT_LABEL[t.format] || t.format} ${t.mode === 'wow' ? '· WOW' : ''}</span>
+        <span>${t.teamIds.length} teams</span>
+        <span>${t.date || "—"}</span>
+        <span>${statusBadge(t.status)}</span>
+        ${t.winner ? `<span>🏆 ${escapeHtml(t.winner)}</span>` : ""}
+      </div>
+    </div>`).join("") : `<div class="empty">No tournaments yet. Create one!</div>`;
+}
+function renderTeams() {
+  $("#list-teams").innerHTML = db.teams.length ? `<table>
+    <tr><th>Team</th><th>Tag</th><th>Captain</th><th>Logo</th><th>Color</th><th class="admin-only"></th></tr>
+    ${db.teams.map(t => `<tr>
+      <td>${teamDisplay(t.id)}</td>
+      <td>${escapeHtml(t.tag) || "—"}</td>
+      <td>${t.captainId ? escapeHtml(playerName(t.captainId)) : "—"}</td>
+      <td>${isImageLogo(t.logo) ? `<img src="${t.logo}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;vertical-align:middle;border:1px solid #2a3340;" />` : `<span style="font-size:22px;">${t.logo || '🎯'}</span>`}</td>
+      <td><span style="display:inline-block;width:24px;height:24px;border-radius:50%;background:${t.color || '#f5a623'};border:2px solid #222a36;vertical-align:middle;"></span></td>
+      <td class="admin-only"><button class="del" onclick="event.stopPropagation(); remove('teams','${t.id}')">✕</button></td>
+    </tr>`).join("")}
+  </table>` : `<div class="empty">No teams yet.</div>`;
+  $("#captain-select").innerHTML = `<option value="">— Select Captain —</option>` + db.players.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
+  updateLogoUI();
+}
+function renderPlayers() {
+  $("#list-players").innerHTML = db.players.length ? `<table>
+    <tr><th>Player</th><th>PUBG ID</th><th class="admin-only"></th></tr>
+    ${db.players.map(p => `<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.pubgId) || "—"}</td><td class="admin-only"><button class="del" onclick="remove('players','${p.id}')">✕</button></td></tr>`).join("")}
+  </table>` : `<div class="empty">No players yet.</div>`;
+}
+
+/* ============================================================
+   PERFORMANCE
+   ============================================================ */
+function calculatePerformanceStats() {
+  const teamStats = {}, playerStats = {};
+  db.teams.forEach(t => { teamStats[t.id] = { id: t.id, name: t.name, champions: 0, runnerUps: 0, kills: 0, wins: 0, losses: 0, draws: 0 }; });
+  db.players.forEach(p => { playerStats[p.id] = { id: p.id, name: p.name, teams: new Set(), played: 0, champions: 0, runnerUps: 0, mvps: 0, kills: 0 }; });
+
+  db.tournaments.forEach(t => {
+    if (t.status !== 'completed') return;
+    let champId = null, runnerUpId = null;
+    if (t.format === 'br' || t.format === 'rr_single' || t.format === 'rr_double') {
+      const s = t.format === 'br' ? standingsBR(t) : standingsH2H(t, 'league');
+      if (s.length >= 2) { champId = s[0].teamId; runnerUpId = s[1].teamId; }
+    } else if (t.format === 'knockout' || t.format === 'group_knockout' || t.format === 'league_knockout') {
+      let fm;
+      if (t.config.koRule === 'ipl') fm = t.matches.find(m => m.name === 'Final');
+      else {
+        const km = t.matches.filter(m => m.stage === 'knockout' || t.format === 'knockout');
+        if (km.length) { const mr = Math.max(...km.map(m => m.round)); fm = km.find(m => m.round === mr); }
+      }
+      if (fm && fm.winner && fm.winner !== 'draw') {
+        champId = fm.winner;
+        runnerUpId = fm.winner === fm.teamA ? fm.teamB : fm.teamA;
+      }
+    } else if (t.format === 'tvt') {
+      const aw = t.matches.filter(m => m.winner === t.teamIds[0]).length;
+      const bw = t.matches.filter(m => m.winner === t.teamIds[1]).length;
+      if (aw > bw) { champId = t.teamIds[0]; runnerUpId = t.teamIds[1]; }
+      else if (bw > aw) { champId = t.teamIds[1]; runnerUpId = t.teamIds[0]; }
+    }
+    if (t.winner) { const mc = db.teams.find(x => x.name === t.winner); if (mc) { champId = mc.id; if (runnerUpId === champId) runnerUpId = null; } }
+    if (champId && teamStats[champId]) teamStats[champId].champions++;
+    if (runnerUpId && teamStats[runnerUpId]) teamStats[runnerUpId].runnerUps++;
+
+    const tpKills = {};
+    t.matches.forEach(m => {
+      if (m.results) m.results.forEach(r => { if (teamStats[r.teamId]) teamStats[r.teamId].kills += (r.kills || 0); });
+      if (m.playerStats) m.playerStats.forEach(p => {
+        if (teamStats[p.teamId]) teamStats[p.teamId].kills += (p.kills || 0);
+        if (playerStats[p.playerId]) playerStats[p.playerId].kills += (p.kills || 0);
+        tpKills[p.playerId] = (tpKills[p.playerId] || 0) + (p.kills || 0);
+      });
+      if (m.teamA && m.teamB && m.winner) {
+        const isDraw = m.winner === 'draw';
+        const wid = isDraw ? null : m.winner;
+        const lid = isDraw ? null : (m.winner === m.teamA ? m.teamB : m.teamA);
+        if (isDraw) { if (teamStats[m.teamA]) teamStats[m.teamA].draws++; if (teamStats[m.teamB]) teamStats[m.teamB].draws++; }
+        else { if (teamStats[wid]) teamStats[wid].wins++; if (teamStats[lid]) teamStats[lid].losses++; }
+      }
+    });
+    if (t.teamSquads) Object.keys(t.teamSquads).forEach(teamId => {
+      t.teamSquads[teamId].forEach(playerId => {
+        if (playerStats[playerId]) {
+          playerStats[playerId].played++;
+          playerStats[playerId].teams.add(teamId);
+          if (teamId === champId) playerStats[playerId].champions++;
+          if (teamId === runnerUpId) playerStats[playerId].runnerUps++;
+        }
+      });
+    });
+    let mx = -1, mvpId = null;
+    Object.keys(tpKills).forEach(pid => { if (tpKills[pid] > mx) { mx = tpKills[pid]; mvpId = pid; } });
+    if (mvpId && mx > 0 && playerStats[mvpId]) playerStats[mvpId].mvps++;
+  });
+  return { teamStats: Object.values(teamStats), playerStats: Object.values(playerStats) };
+}
+
+function renderPerformance() {
+  const stats = calculatePerformanceStats();
+  const teamRows = stats.teamStats.map((t, i) => `<tr>
+    <td>${i+1}</td><td>${teamDisplay(t.id)}</td><td>🏆 ${t.champions}</td><td>🥈 ${t.runnerUps}</td>
+    <td>${t.kills}</td><td>${t.wins}</td><td>${t.losses}</td><td>${t.draws}</td>
+  </tr>`).join("");
+  $("#perf-teams-table").innerHTML = `<table class="perf-table">
+    <tr><th>#</th><th>Team</th><th>Champions</th><th>Runner Ups</th><th>Total Kills</th><th>W</th><th>L</th><th>D</th></tr>
+    ${teamRows || '<tr><td colspan="8" class="empty">No team data yet.</td></tr>'}
+  </table>`;
+  const playerRows = stats.playerStats.map((p, i) => {
+    const tn = Array.from(p.teams).map(tid => teamName(tid)).join(", ");
+    return `<tr>
+      <td>${i+1}</td><td><strong>${escapeHtml(p.name)}</strong></td><td>${escapeHtml(tn) || "—"}</td><td>${p.played}</td>
+      <td>🏆 ${p.champions}</td><td>🥈 ${p.runnerUps}</td>
+      <td>${p.mvps > 0 ? `<span class="mvp-badge">${p.mvps} MVP</span>` : "0"}</td><td>${p.kills}</td>
+    </tr>`;
+  }).join("");
+  $("#perf-players-table").innerHTML = `<table class="perf-table">
+    <tr><th>#</th><th>Player</th><th>Team(s)</th><th>Matches</th><th>Champions</th><th>Runner Ups</th><th>MVP</th><th>Total Kills</th></tr>
+    ${playerRows || '<tr><td colspan="8" class="empty">No player data yet.</td></tr>'}
+  </table>`;
+}
+
+/* ============================================================
+   SEASON DETAILS
+   ============================================================ */
+function autoComputeSeasonDetails(t) {
+  const auto = { champion:'', runnersUp:'', tableTopper:'', tableBottom:'', mostRoundWinTotal:'', mostRoundLossTotal:'', mvp:'', highestKillsSingle:'' };
+  if (t.winner) auto.champion = t.winner;
+  try {
+    let stats = [];
+    if (t.format === 'br') stats = standingsBR(t);
+    else if (t.format === 'group_knockout') stats = standingsH2H(t, 'group');
+    else if (t.format !== 'knockout' && t.format !== 'tvt') stats = standingsH2H(t, 'league');
+    if (stats.length > 0) {
+      auto.tableTopper = teamName(stats[0].teamId);
+      auto.tableBottom = teamName(stats[stats.length - 1].teamId);
+      if (!auto.runnersUp && stats.length >= 2) auto.runnersUp = teamName(stats[1].teamId);
+      const maxW = Math.max(...stats.map(s => s.W || 0));
+      const maxL = Math.max(...stats.map(s => s.L || 0));
+      if (maxW > 0) { const t2 = stats.filter(s => s.W === maxW); auto.mostRoundWinTotal = t2.map(s => teamName(s.teamId)).join(', ') + ` (${maxW})`; }
+      if (maxL > 0) { const t2 = stats.filter(s => s.L === maxL); auto.mostRoundLossTotal = t2.map(s => teamName(s.teamId)).join(', ') + ` (${maxL})`; }
+    }
+  } catch(e) {}
+  if (['knockout','group_knockout','league_knockout'].includes(t.format)) {
+    let fm;
+    if (t.config.koRule === 'ipl') fm = t.matches.find(m => m.name === 'Final');
+    else {
+      const km = t.matches.filter(m => m.stage === 'knockout' || t.format === 'knockout');
+      if (km.length) { const mr = Math.max(...km.map(m => m.round)); fm = km.find(m => m.round === mr); }
+    }
+    if (fm && fm.winner && fm.winner !== 'draw') {
+      if (!auto.champion) auto.champion = teamName(fm.winner);
+      auto.runnersUp = teamName(fm.winner === fm.teamA ? fm.teamB : fm.teamA);
+    }
+  }
+  const pk = {};
+  let hi = { k: -1, n: '' };
+  t.matches.forEach(m => {
+    if (m.playerStats) m.playerStats.forEach(p => {
+      const n = p.name || playerName(p.playerId);
+      pk[n] = (pk[n] || 0) + p.kills;
+      if (p.kills > hi.k) hi = { k: p.kills, n };
+    });
+    if (m.results) m.results.forEach(r => { if ((r.kills || 0) > hi.k) hi = { k: r.kills, n: teamName(r.teamId) }; });
+  });
+  let mx = 0, mvpN = '';
+  Object.entries(pk).forEach(([n, k]) => { if (k > mx) { mx = k; mvpN = n; } });
+  if (mvpN) auto.mvp = mvpN;
+  if (hi.k > 0) auto.highestKillsSingle = `${hi.n} (${hi.k})`;
+  return auto;
+}
+
+function getSeasonDetails(t) {
+  const m = t.seasonDetails || {};
+  const a = autoComputeSeasonDetails(t);
+  return {
+    champion: m.champion || a.champion, runnersUp: m.runnersUp || a.runnersUp,
+    tableTopper: m.tableTopper || a.tableTopper, tableBottom: m.tableBottom || a.tableBottom,
+    mostRoundWinTotal: m.mostRoundWinTotal || a.mostRoundWinTotal, mostRoundWinSingle: m.mostRoundWinSingle || '',
+    mostRoundLossTotal: m.mostRoundLossTotal || a.mostRoundLossTotal, mostRoundLossSingle: m.mostRoundLossSingle || '',
+    mvp: m.mvp || a.mvp, topAssaulter: m.topAssaulter || '', bestSupportive: m.bestSupportive || '',
+    bestAnchor: m.bestAnchor || '', loneWolf: m.loneWolf || '',
+    highestKillsSingle: m.highestKillsSingle || a.highestKillsSingle, lowestKillsSingle: m.lowestKillsSingle || ''
+  };
+}
+
+function openEditSeasonDetailsModal(tid) {
+  if (!currentUser) return alert("Admin only!");
+  const t = db.tournaments.find(x => x.id === tid);
+  if (!t) return;
+  const m = t.seasonDetails || {};
+  const a = autoComputeSeasonDetails(t);
+  const teamOpts = t.teamIds.map(id => `<option value="${teamName(id)}"></option>`).join('');
+  const fld = (id, label, manual, auto, useTeamList) => `
+    <div class="sd-field">
+      <label>${label}</label>
+      <input type="text" id="sd-${id}" value="${escapeHtml(manual || '')}" placeholder="Auto: ${escapeHtml(auto || 'empty')}" ${useTeamList ? 'list="sd-team-list"' : ''} />
+    </div>`;
+  $("#modal-title").textContent = `Season Details — ${t.name}${t.season ? ' · ' + t.season : ''}`;
+  $("#modal-body").innerHTML = `
+    <p class="small" style="margin-bottom:8px; color:#8a94a6; font-style:italic;">Leave fields empty to use auto-computed value.</p>
+    <datalist id="sd-team-list">${teamOpts}</datalist>
+    <div class="sd-section-title">🏆 Champions</div>
+    <div class="sd-field-group">${fld('champion','Champion', m.champion, a.champion, true)}${fld('runnersUp','Runners Up', m.runnersUp, a.runnersUp, true)}</div>
+    <div class="sd-section-title">📊 Team Records</div>
+    <div class="sd-field-group">${fld('tableTopper','Table Topper', m.tableTopper, a.tableTopper, true)}${fld('tableBottom','Table Bottom', m.tableBottom, a.tableBottom, true)}</div>
+    <div class="sd-field-group">${fld('mostRoundWinTotal','Most Round Win (Total)', m.mostRoundWinTotal, a.mostRoundWinTotal)}${fld('mostRoundWinSingle','Most Round Win (Single match)', m.mostRoundWinSingle, '')}</div>
+    <div class="sd-field-group">${fld('mostRoundLossTotal','Most Round Loss (Total)', m.mostRoundLossTotal, a.mostRoundLossTotal)}${fld('mostRoundLossSingle','Most Round Loss (Single match)', m.mostRoundLossSingle, '')}</div>
+    <div class="sd-section-title">🌟 Individual Records</div>
+    <div class="sd-field-group">${fld('mvp','MVP', m.mvp, a.mvp)}${fld('topAssaulter','Top Assaulter', m.topAssaulter, '')}${fld('bestSupportive','Best Supportive Player', m.bestSupportive, '')}</div>
+    <div class="sd-field-group">${fld('bestAnchor','Best Anchor', m.bestAnchor, '')}${fld('loneWolf','Lone Wolf', m.loneWolf, '')}</div>
+    <div class="sd-field-group">${fld('highestKillsSingle','Highest Kills (Single match)', m.highestKillsSingle, a.highestKillsSingle)}${fld('lowestKillsSingle','Lowest Kills (Single match)', m.lowestKillsSingle, '')}</div>
+  `;
+  $("#modal-save").onclick = () => {
+    t.seasonDetails = {
+      champion: $("#sd-champion").value.trim(), runnersUp: $("#sd-runnersUp").value.trim(),
+      tableTopper: $("#sd-tableTopper").value.trim(), tableBottom: $("#sd-tableBottom").value.trim(),
+      mostRoundWinTotal: $("#sd-mostRoundWinTotal").value.trim(), mostRoundWinSingle: $("#sd-mostRoundWinSingle").value.trim(),
+      mostRoundLossTotal: $("#sd-mostRoundLossTotal").value.trim(), mostRoundLossSingle: $("#sd-mostRoundLossSingle").value.trim(),
+      mvp: $("#sd-mvp").value.trim(), topAssaulter: $("#sd-topAssaulter").value.trim(),
+      bestSupportive: $("#sd-bestSupportive").value.trim(), bestAnchor: $("#sd-bestAnchor").value.trim(),
+      loneWolf: $("#sd-loneWolf").value.trim(), highestKillsSingle: $("#sd-highestKillsSingle").value.trim(),
+      lowestKillsSingle: $("#sd-lowestKillsSingle").value.trim()
+    };
+    save(); closeModal(); renderHall();
+  };
+  $("#modal").style.display = "flex";
+}
+window.openEditSeasonDetailsModal = openEditSeasonDetailsModal;
+
+function renderSeasonRecordsSection() {
+  const completed = db.tournaments.filter(t => t.status === "completed");
+  if (completed.length === 0) return '';
+  const row = (label, value) => `
+    <div class="season-record-row">
+      <span class="sr-label">${label}</span>
+      <span class="sr-value ${value ? '' : 'empty'}">${value ? escapeHtml(value) : '—'}</span>
+    </div>`;
+  let html = `<div class="hof-section"><h3>📅 Season-by-Season Records</h3>`;
+  completed.forEach(t => {
+    const d = getSeasonDetails(t);
+    const teamChips = t.teamIds.map(tid => {
+      const team = db.teams.find(x => x.id === tid);
+      if (!team) return '';
+      const squad = (t.teamSquads && t.teamSquads[tid]) || [];
+      const players = squad.map(pid => db.players.find(p => p.id === pid)).filter(Boolean);
+      return `<details class="season-team-detail">
+        <summary>${teamDisplay(tid, {compact:true})}</summary>
+        <div class="season-team-squad">
+          ${players.length > 0 ? players.map(p => {
+            const isCap = team.captainId === p.id;
+            return `• ${escapeHtml(p.name)}${isCap ? ' <span style="background:#f5a623;color:#000;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:bold;">C</span>' : ''}${p.pubgId ? ` <span style="color:#6b7482;">(${escapeHtml(p.pubgId)})</span>` : ''}`;
+          }).join('<br/>') : '<em style="color:#6b7482;">No squad set</em>'}
+        </div>
+      </details>`;
+    }).join('');
+    html += `<div class="season-detail-card">
+      <div class="season-detail-header">
+        <div>
+          <div class="sd-title">${escapeHtml(t.name)}${t.season ? ' · ' + escapeHtml(t.season) : ''}</div>
+          <div class="sd-meta">${FORMAT_LABEL[t.format] || t.format}${t.mode === 'wow' ? ' · WOW' : ''} · ${t.date || '—'}${t.prize ? ' · ' + escapeHtml(t.prize) : ''}</div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn small admin-only" onclick="openEditSeasonDetailsModal('${t.id}')">✏️ Edit</button>
+          <button class="btn small ghost" onclick="openTournament('${t.id}')">Open →</button>
+        </div>
+      </div>
+      <div class="season-detail-grid">
+        <div><h5>🏆 Champions</h5>${row('Champion', d.champion)}${row('Runners Up', d.runnersUp)}</div>
+        <div><h5>📊 Team Records</h5>${row('Table Topper', d.tableTopper)}${row('Table Bottom', d.tableBottom)}${row('Most Round Win (Total)', d.mostRoundWinTotal)}${row('Most Round Win (Single)', d.mostRoundWinSingle)}${row('Most Round Loss (Total)', d.mostRoundLossTotal)}${row('Most Round Loss (Single)', d.mostRoundLossSingle)}</div>
+        <div><h5>🌟 Individual Records</h5>${row('MVP', d.mvp)}${row('Top Assaulter', d.topAssaulter)}${row('Best Supportive', d.bestSupportive)}${row('Best Anchor', d.bestAnchor)}${row('Lone Wolf', d.loneWolf)}${row('Highest Kills (Single)', d.highestKillsSingle)}${row('Lowest Kills (Single)', d.lowestKillsSingle)}</div>
+      </div>
+      <div class="season-teams-section"><h5>👥 Teams & Squads</h5><div class="season-teams-list">${teamChips || '<em style="color:#6b7482; font-size:12px;">No teams</em>'}</div></div>
+    </div>`;
+  });
+  html += `</div>`;
+  return html;
+}
+
+/* ============================================================
+   HALL OF FAME
+   ============================================================ */
+function renderHall() {
+  const el = $("#list-hall");
+  const completed = db.tournaments.filter(t => t.status === "completed" && t.winner);
+  if (db.tournaments.filter(t => t.status === "completed").length === 0) {
+    el.innerHTML = `<div class="empty">🏆 No completed tournaments yet. Complete a tournament and set a winner to see it here!</div>`;
+    return;
+  }
+  const stats = calculatePerformanceStats();
+  const champTeams = [...stats.teamStats].filter(t => t.champions > 0).sort((a,b) => b.champions - a.champions || b.runnerUps - a.runnerUps || b.wins - a.wins);
+  const mvpPlayers = [...stats.playerStats].filter(p => p.mvps > 0).sort((a,b) => b.mvps - a.mvps || b.kills - a.kills);
+  const killerPlayers = [...stats.playerStats].filter(p => p.kills > 0).sort((a,b) => b.kills - a.kills).slice(0, 10);
+  let recMostKillsMatch = { value: 0, holder: '', tourn: '' };
+  let recBiggestWin = { value: 0, holder: '', tourn: '' };
+  let recMostKillsTourn = { value: 0, holder: '', tourn: '' };
+  let recMostChampTeam = champTeams[0] || null;
+  db.tournaments.forEach(t => {
+    if (t.status !== 'completed') return;
+    t.matches.forEach(m => {
+      if (m.results) m.results.forEach(r => { if ((r.kills || 0) > recMostKillsMatch.value) recMostKillsMatch = { value: r.kills, holder: teamName(r.teamId), tourn: t.name }; });
+      if (m.playerStats) m.playerStats.forEach(p => { if ((p.kills || 0) > recMostKillsMatch.value) recMostKillsMatch = { value: p.kills, holder: p.name || playerName(p.playerId), tourn: t.name }; });
+      if (m.winner && m.winner !== 'draw' && m.teamA && m.teamB) {
+        const diff = Math.abs((m.scoreA || 0) - (m.scoreB || 0));
+        if (diff > recBiggestWin.value) recBiggestWin = { value: diff, holder: teamName(m.winner), tourn: t.name };
+      }
+    });
+    const teamKills = {};
+    t.matches.forEach(m => {
+      if (m.results) m.results.forEach(r => teamKills[r.teamId] = (teamKills[r.teamId]||0) + (r.kills||0));
+      if (m.playerStats) m.playerStats.forEach(p => teamKills[p.teamId] = (teamKills[p.teamId]||0) + (p.kills||0));
+    });
+    Object.entries(teamKills).forEach(([tid, k]) => { if (k > recMostKillsTourn.value) recMostKillsTourn = { value: k, holder: teamName(tid), tourn: t.name }; });
+  });
+  const totalMatches = db.tournaments.reduce((s, t) => s + t.matches.length, 0);
+  let html = '';
+  if (completed.length > 0) {
+    html += `<div class="hof-section"><h3>🏆 Champions Wall</h3><div class="fame">
+      ${completed.map(t => {
+        const team = db.teams.find(x => x.name === t.winner);
+        const color = team?.color || '#f5a623';
+        return `<div class="fame-card" style="border-color:${color}; box-shadow: 0 0 0 1px ${color}22 inset;">
+          <div class="trophy">${team ? teamChipHtml(team.name, color, team.logo, false) : '🏆'}</div>
+          <h3 style="color:${color}; margin-top:8px;">${escapeHtml(t.winner)}</h3>
+          <p>${escapeHtml(t.name)}${t.season ? ` · ${escapeHtml(t.season)}` : ""}</p>
+          <p>${t.date || ""} ${t.prize ? "· " + escapeHtml(t.prize) : ""}</p>
+        </div>`;
+      }).join("")}</div></div>`;
+  }
+  html += renderSeasonRecordsSection();
+  if (champTeams.length > 0) {
+    html += `<div class="hof-section"><h3>👑 Most Successful Teams</h3><div class="leader-board">
+      ${champTeams.map((t, i) => {
+        const medal = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
+        return `<div class="leader-item"><div class="rank-num ${medal}">${i+1}</div>
+          <div class="info"><div class="name">${teamDisplay(t.id)}</div>
+          <div class="sub">🥈 ${t.runnerUps} Runner-up · W:${t.wins} L:${t.losses}</div></div>
+          <div class="value">🏆 ${t.champions}</div></div>`;
+      }).join("")}</div></div>`;
+  }
+  if (mvpPlayers.length > 0 || killerPlayers.length > 0) {
+    html += `<div class="hof-section"><h3>🌟 Legendary Players</h3><div class="rank-grid">
+      <div class="rank-box"><h4>🏅 MVP Leaders</h4>
+        ${mvpPlayers.length > 0 ? mvpPlayers.slice(0, 10).map((p, i) => {
+          const medal = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
+          return `<div class="leader-item"><div class="rank-num ${medal}">${i+1}</div>
+            <div class="info"><div class="name">${escapeHtml(p.name)}</div>
+            <div class="sub">${p.champions > 0 ? `🏆 ${p.champions} title(s)` : '—'} · ${p.kills} kills</div></div>
+            <div class="value">${p.mvps} MVP</div></div>`;
+        }).join('') : '<div class="empty" style="padding:15px;">No MVPs yet.</div>'}</div>
+      <div class="rank-box"><h4>💀 Top Killers</h4>
+        ${killerPlayers.length > 0 ? killerPlayers.map((p, i) => {
+          const medal = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
+          return `<div class="leader-item"><div class="rank-num ${medal}">${i+1}</div>
+            <div class="info"><div class="name">${escapeHtml(p.name)}</div>
+            <div class="sub">${Array.from(p.teams).map(teamName).join(', ') || '—'}</div></div>
+            <div class="value">${p.kills}</div></div>`;
+        }).join('') : '<div class="empty" style="padding:15px;">No kills recorded yet.</div>'}</div>
+    </div></div>`;
+  }
+  html += `<div class="hof-section"><h3>📊 Hall of Records</h3><div class="record-grid">
+    ${recMostKillsMatch.value > 0 ? `<div class="record-card"><div class="record-icon">💀</div><div class="record-label">Most Kills in a Match</div><div class="record-value">${recMostKillsMatch.value} kills</div><div class="record-detail">${escapeHtml(recMostKillsMatch.holder)}<br/>${escapeHtml(recMostKillsMatch.tourn)}</div></div>` : ''}
+    ${recBiggestWin.value > 0 ? `<div class="record-card"><div class="record-icon">⚡</div><div class="record-label">Biggest Win Margin</div><div class="record-value">${recBiggestWin.value} pts</div><div class="record-detail">${escapeHtml(recBiggestWin.holder)}<br/>${escapeHtml(recBiggestWin.tourn)}</div></div>` : ''}
+    ${recMostKillsTourn.value > 0 ? `<div class="record-card"><div class="record-icon">🔥</div><div class="record-label">Most Kills (Tournament)</div><div class="record-value">${recMostKillsTourn.value} kills</div><div class="record-detail">${escapeHtml(recMostKillsTourn.holder)}<br/>${escapeHtml(recMostKillsTourn.tourn)}</div></div>` : ''}
+    ${recMostChampTeam ? `<div class="record-card"><div class="record-icon">👑</div><div class="record-label">Most Dominant Team</div><div class="record-value">${recMostChampTeam.champions} titles</div><div class="record-detail">${teamDisplay(recMostChampTeam.id)}</div></div>` : ''}
+    <div class="record-card"><div class="record-icon">🎮</div><div class="record-label">Total Tournaments</div><div class="record-value">${db.tournaments.length}</div><div class="record-detail">${db.tournaments.filter(t=>t.status==='completed').length} completed · ${db.tournaments.filter(t=>t.status!=='completed').length} ongoing/upcoming</div></div>
+    <div class="record-card"><div class="record-icon">📈</div><div class="record-label">Total Matches</div><div class="record-value">${totalMatches}</div><div class="record-detail">${db.teams.length} teams · ${db.players.length} players</div></div>
+  </div></div>`;
+  if (completed.length > 0) {
+    html += `<div class="hof-section"><h3>📜 Tournament Archive</h3>
+      ${completed.map(t => {
+        const team = db.teams.find(x => x.name === t.winner);
+        const color = team?.color || '#f5a623';
+        const logoHtml = team ? (isImageLogo(team.logo) ? `<img src="${team.logo}" style="width:32px;height:32px;border-radius:8px;object-fit:cover;" />` : `<span style="font-size:26px;">${team.logo}</span>`) : `<span style="font-size:26px;">🏆</span>`;
+        return `<div class="archive-row" onclick="openTournament('${t.id}')">${logoHtml}
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:600; margin-bottom:2px;">${escapeHtml(t.name)}${t.season ? ` · ${escapeHtml(t.season)}` : ''}</div>
+            <div style="font-size:12px; color:#8a94a6;">${FORMAT_LABEL[t.format] || t.format}${t.mode === 'wow' ? ' · WOW' : ''} · ${t.date || '—'}${t.prize ? ' · ' + escapeHtml(t.prize) : ''}</div>
+          </div>
+          <div style="text-align:right; flex-shrink:0;"><div style="color:${color}; font-weight:700; font-size:14px;">${escapeHtml(t.winner)}</div><div style="font-size:11px; color:#8a94a6;">🏆 Champion</div></div>
+        </div>`;
+      }).join('')}</div>`;
+  }
+  el.innerHTML = html;
+}
+
+/* ============================================================
+   TOURNAMENT DETAIL
+   ============================================================ */
+function openTournament(id) { currentTournamentId = id; currentDetailTab = 'matches'; renderTournamentDetail(); showPage("tournament-detail"); }
+window.openTournament = openTournament;
+function switchDetailTab(tabId) { currentDetailTab = tabId; renderTournamentDetail(); }
+window.switchDetailTab = switchDetailTab;
+
+function renderTournamentDetail() {
+  const t = db.tournaments.find(x => x.id === currentTournamentId);
+  if (!t) { showPage("tournaments"); return; }
+  const el = $("#tournament-detail");
+  const teamOptions = t.teamIds.map(id => `<option value="${teamName(id)}" ${t.winner === teamName(id) ? "selected" : ""}>${teamDisplayText(id)}</option>`).join("");
+  el.innerHTML = `
+    <button class="btn ghost small" onclick="showPage('tournaments')" style="margin-bottom:14px">← Back</button>
+    <div class="detail-header">
+      <h2>${escapeHtml(t.name)} ${t.season ? `<span class="small">(${escapeHtml(t.season)})</span>` : ""}</h2>
+      <div class="meta">
+        <span>📋 ${FORMAT_LABEL[t.format] || t.format} ${t.mode === 'wow' ? '(WOW)' : ''}</span>
+        <span>👥 ${t.teamIds.length} teams</span>
+        <span>📅 ${t.date || "—"}</span>
+        ${t.prize ? `<span>💰 ${escapeHtml(t.prize)}</span>` : ""}
+        <span>${statusBadge(t.status)}</span>
+      </div>
+      <div class="actions admin-only">
+        <select onchange="updateTournament('${t.id}', 'status', this.value)">${["upcoming","ongoing","completed"].map(s => `<option value="${s}" ${t.status===s?"selected":""}>${s}</option>`).join("")}</select>
+        <select onchange="updateTournament('${t.id}', 'winner', this.value)"><option value="">— No winner —</option>${teamOptions}</select>
+        <button class="btn small" onclick="openEditSeasonDetailsModal('${t.id}')">📝 Season Details</button>
+        <button class="btn small" onclick="openNextSeasonModal('${t.id}')">+ Next Season</button>
+        <button class="btn danger small" onclick="deleteTournament('${t.id}')">Delete</button>
+      </div>
+    </div>
+    <div class="detail-tabs">
+      <button class="tab-btn ${currentDetailTab === 'matches' ? 'active' : ''}" onclick="switchDetailTab('matches')">Matches</button>
+      <button class="tab-btn ${currentDetailTab === 'standings' ? 'active' : ''}" onclick="switchDetailTab('standings')">Standing</button>
+      <button class="tab-btn ${currentDetailTab === 'kills' ? 'active' : ''}" onclick="switchDetailTab('kills')">Kills Ranking</button>
+      <button class="tab-btn ${currentDetailTab === 'squad' ? 'active' : ''}" onclick="switchDetailTab('squad')">Team Squad</button>
+    </div>
+    <div id="tab-matches" class="tab-content ${currentDetailTab === 'matches' ? 'active' : ''}"><div id="matches-section"></div></div>
+    <div id="tab-standings" class="tab-content ${currentDetailTab === 'standings' ? 'active' : ''}"><div class="table-wrap" id="standings-section"></div></div>
+    <div id="tab-kills" class="tab-content ${currentDetailTab === 'kills' ? 'active' : ''}"><div id="kills-section"></div></div>
+    <div id="tab-squad" class="tab-content ${currentDetailTab === 'squad' ? 'active' : ''}"><div id="squad-section"></div></div>
+  `;
+  renderMatches(t); renderStandings(t); renderKillRankings(t); renderTeamSquad(t);
+}
+function updateTournament(id, field, value) { if (!currentUser) return alert("Admin only!"); const t = db.tournaments.find(x => x.id === id); if (!t) return; t[field] = value; save(); renderTournamentDetail(); }
+function deleteTournament(id) { if (!currentUser) return alert("Admin only!"); if (!confirm("Delete this tournament?")) return; db.tournaments = db.tournaments.filter(t => t.id !== id); currentTournamentId = null; save(); showPage("tournaments"); }
+
+function renderMatches(t) {
+  const el = $("#matches-section");
+  const getMatchUI = (m) => t.mode === 'wow' ? renderWOWCard(t, m) : renderH2HMatch(t, m);
+  if (t.format === "br") {
+    el.innerHTML = t.matches.map(m => {
+      const done = m.results && m.results.length;
+      const summary = done
+        ? m.results.slice().sort((a, b) => ((b.kills||0)*(t.config.killPoints||1)+(b.placementPts||0)) - ((a.kills||0)*(t.config.killPoints||1)+(a.placementPts||0))).slice(0, 3).map(r => `${r.position ? `#${r.position} ` : ''}${teamName(r.teamId)} (${(r.kills||0)}k+${r.placementPts||0}p)`).join(" · ")
+        : "Not played yet";
+      return `<div class="match-row">
+        <strong style="min-width:70px">Match ${m.matchNo}</strong>
+        <span style="flex:1; font-size:12px; color:#8a94a6">${summary}</span>
+        <button class="btn small ghost admin-only" onclick="openBRMatch('${t.id}','${m.id}')">${done ? "Edit" : "Enter Results"}</button>
+      </div>`;
+    }).join("");
+    return;
+  }
+  if (t.format === "group_knockout" || t.format === "league_knockout") {
+    const stage1Name = t.format === "group_knockout" ? "Group Stage" : "League Stage";
+    const stage1Matches = t.matches.filter(m => m.stage !== 'knockout');
+    const stage2Matches = t.matches.filter(m => m.stage === 'knockout');
+    let html = `<div class="stage-header">${stage1Name}</div>`;
+    if (t.format === "group_knockout") {
+      const groups = {};
+      stage1Matches.forEach(m => { (groups[m.group] = groups[m.group] || []).push(m); });
+      html += Object.keys(groups).sort().map(g => `<div style="margin-bottom:14px"><p class="small" style="margin-bottom:6px"><strong>Group ${g}</strong></p>${groups[g].map(m => getMatchUI(m)).join("")}</div>`).join("");
+    } else html += stage1Matches.map(m => getMatchUI(m)).join("");
+    html += `<div class="stage-header">Knockout Stage</div>`;
+    const rounds = {};
+    stage2Matches.forEach(m => { (rounds[m.round] = rounds[m.round] || []).push(m); });
+    html += Object.keys(rounds).sort((a, b) => a - b).map(r => `<div style="margin-bottom:14px">${rounds[r].map(m => getMatchUI(m)).join("")}</div>`).join("");
+    el.innerHTML = html; return;
+  }
+  if (t.format === "knockout") {
+    const rounds = {};
+    t.matches.forEach(m => { (rounds[m.round] = rounds[m.round] || []).push(m); });
+    el.innerHTML = Object.keys(rounds).sort((a, b) => a - b).map(r => `<div style="margin-bottom:14px">${rounds[r].map(m => getMatchUI(m)).join("")}</div>`).join("");
+    return;
+  }
+  el.innerHTML = t.matches.map(m => getMatchUI(m)).join("");
+}
+
+function renderWOWCard(t, m) {
+  const aName = m.teamA ? teamName(m.teamA) : "TBD";
+  const bName = m.teamB ? teamName(m.teamB) : "TBD";
+  const aChip = m.teamA ? teamChipHtml(aName, teamColor(m.teamA), teamLogo(m.teamA), true) : `<span style="color:#666;">TBD</span>`;
+  const bChip = m.teamB ? teamChipHtml(bName, teamColor(m.teamB), teamLogo(m.teamB), true) : `<span style="color:#666;">TBD</span>`;
+  let playerHTML = "";
+  if (m.playerStats && m.playerStats.length > 0) {
+    const aP = m.playerStats.filter(p => p.teamId === m.teamA);
+    const bP = m.playerStats.filter(p => p.teamId === m.teamB);
+    playerHTML = `<div class="wow-players">
+      <div>${aP.map(p => `<div class="wow-player-row"><span>${escapeHtml(p.name || playerName(p.playerId))}</span><span class="kills">${p.kills}</span></div>`).join("")}</div>
+      <div>${bP.map(p => `<div class="wow-player-row"><span>${escapeHtml(p.name || playerName(p.playerId))}</span><span class="kills">${p.kills}</span></div>`).join("")}</div>
+    </div>`;
+  } else playerHTML = `<p class="small" style="text-align:center; color:#666; padding:10px 0;">${m.teamA && m.teamB ? 'No player stats added yet.' : 'Waiting for teams...'}</p>`;
+  const matchTitle = m.name ? m.name : (m.matchNo ? 'Match ' + m.matchNo : 'Round ' + m.round);
+  return `<div class="wow-match-card"><div class="wow-vs">${matchTitle}${m.group ? ' (Grp ' + m.group + ')' : ''}</div>
+    <div class="wow-header">${aChip}<span class="wow-score">${m.scoreA || 0} <span>-</span> ${m.scoreB || 0}</span>${bChip}</div>
+    ${playerHTML}
+    <div style="margin-top:16px; text-align:center;"><button class="btn small ghost admin-only" onclick="openWOWMatch('${t.id}','${m.id}')">Edit Match</button></div>
+  </div>`;
+}
+
+function renderH2HMatch(t, m) {
+  const aWin = m.winner && m.winner === m.teamA;
+  const bWin = m.winner && m.winner === m.teamB;
+  if ((t.format === "group_knockout" || t.format === "league_knockout") && m.stage === 'knockout' && (!m.teamA || !m.teamB)) {
+    const opts = `<option value="">TBD</option>` + t.teamIds.map(id => `<option value="${id}">${teamDisplayText(id)}</option>`).join("");
+    return `<div class="match-row"><span style="min-width:40px; font-size:11px; color:#8a94a6">${m.name || 'R'+m.round}</span>
+      <select class="ko-select admin-only" onchange="updateKOTeam('${t.id}','${m.id}','A',this.value)">${opts}</select>
+      <span style="color:#6b7482">vs</span>
+      <select class="ko-select admin-only" onchange="updateKOTeam('${t.id}','${m.id}','B',this.value)">${opts}</select>
+      <span class="viewer-only">${m.teamA ? teamDisplay(m.teamA) : 'TBD'} vs ${m.teamB ? teamDisplay(m.teamB) : 'TBD'}</span>
+    </div>`;
+  }
+  const matchTitle = m.name ? m.name : (m.matchNo ? "M" + m.matchNo : "R" + m.round);
+  return `<div class="match-row"><span style="min-width:40px; font-size:11px; color:#8a94a6">${matchTitle}</span>
+    <span class="team-a ${aWin ? "win" : ""}">${m.teamA ? teamDisplay(m.teamA, {compact:true}) : "—"}</span>
+    <div class="score-inputs" style="display:flex; align-items:center; gap:4px;">
+      <input type="number" min="0" value="${m.scoreA||0}" ${!m.teamA||!m.teamB?"disabled":""} onchange="updateScore('${t.id}','${m.id}','A',this.value)" />
+      <span style="color:#6b7482">:</span>
+      <input type="number" min="0" value="${m.scoreB||0}" ${!m.teamA||!m.teamB?"disabled":""} onchange="updateScore('${t.id}','${m.id}','B',this.value)" />
+    </div>
+    <span class="team-b ${bWin ? "win" : ""}">${m.teamB ? teamDisplay(m.teamB, {compact:true}) : "—"}</span>
+  </div>`;
+}
+
+function updateKOTeam(tid, mid, side, teamId) {
+  if (!currentUser) return alert("Admin only!");
+  const t = db.tournaments.find(x => x.id === tid);
+  const m = t.matches.find(x => x.id === mid);
+  if (side === 'A') m.teamA = teamId || null; else m.teamB = teamId || null;
+  if (m.teamA && m.teamB) { if (m.scoreA > m.scoreB) m.winner = m.teamA; else if (m.scoreB > m.scoreA) m.winner = m.teamB; else m.winner = "draw"; }
+  else m.winner = null;
+  save(); renderTournamentDetail();
+}
+function updateScore(tid, mid, side, val) {
+  if (!currentUser) return alert("Admin only!");
+  const t = db.tournaments.find(x => x.id === tid);
+  const m = t.matches.find(x => x.id === mid);
+  const n = Math.max(0, parseInt(val) || 0);
+  if (side === "A") m.scoreA = n; else m.scoreB = n;
+  if (m.teamA && m.teamB) { if (m.scoreA > m.scoreB) m.winner = m.teamA; else if (m.scoreB > m.scoreA) m.winner = m.teamB; else m.winner = "draw"; }
+  if (t.format === "group_knockout" || t.format === "league_knockout") checkAndAdvanceTeams(t);
+  if (t.format === "knockout" || t.format === "group_knockout" || t.format === "league_knockout") {
+    if (t.config.koRule === 'ipl') propagateIPLKnockout(t); else propagateKnockout(t);
+  }
+  save(); renderTournamentDetail();
+}
+window.updateKOTeam = updateKOTeam;
+window.updateScore = updateScore;
+
+/* ============================================================
+   NEXT SEASON
+   ============================================================ */
+function openNextSeasonModal(tid) {
+  if (!currentUser) return alert("Admin only!");
+  const t = db.tournaments.find(x => x.id === tid);
+  if (!t) return;
+  let nextSeason = "S2";
+  if (t.season) {
+    const match = t.season.match(/(\d+)/);
+    if (match) nextSeason = t.season.replace(/(\d+)/, parseInt(match[0]) + 1);
+    else nextSeason = t.season + " S2";
+  }
+  $("#modal-title").textContent = `Start Next Season`;
+  const teamCheckboxes = db.teams.map(team => {
+    const isChecked = t.teamIds.includes(team.id);
+    return `<label><input type="checkbox" class="next-season-team-cb" value="${team.id}" ${isChecked ? 'checked' : ''} onchange="toggleNextSeasonSquad('${team.id}', this.checked)" /> ${teamDisplay(team.id, {compact:true})}</label>`;
+  }).join("");
+  $("#modal-body").innerHTML = `
+    <div class="row" style="margin-bottom:12px;">
+      <input type="text" id="next-season-name" value="${escapeHtml(nextSeason)}" placeholder="Season Name (e.g. S2)" style="font-weight:bold; width:100%;" />
+    </div>
+    <div class="next-format-box">
+      <div class="box-title">📋 SEASON FORMAT</div>
+      <div class="field-row"><label>Format</label>
+        <select id="next-format-select" onchange="onNextFormatChange('${tid}')">
+          <option value="rr_single" ${t.format==='rr_single'?'selected':''}>League: Single Round Robin</option>
+          <option value="rr_double" ${t.format==='rr_double'?'selected':''}>League: Double Round Robin</option>
+          <option value="knockout" ${t.format==='knockout'?'selected':''}>Single Elimination (Knockout)</option>
+          <option value="group_knockout" ${t.format==='group_knockout'?'selected':''}>Group + Knockout</option>
+          <option value="league_knockout" ${t.format==='league_knockout'?'selected':''}>League + Knockout</option>
+          <option value="tvt" ${t.format==='tvt'?'selected':''}>Team vs Team (Best of X)</option>
+          <option value="br" ${t.format==='br'?'selected':''}>Battle Royale (PUBG)</option>
+        </select>
+      </div>
+      <div class="field-row"><label>Mode</label>
+        <select id="next-mode-select" ${t.format==='br'?'disabled':''}>
+          <option value="standard" ${t.mode==='standard'?'selected':''}>Standard Mode</option>
+          <option value="wow" ${t.mode==='wow'?'selected':''}>WOW Mode (Player Kills)</option>
+        </select>
+      </div>
+      <div id="next-format-config"></div>
+    </div>
+    <p class="small" style="margin:10px 0; color:#f5a623;">Teams and Players are global. Please select squads for the new season below.</p>
+    <div class="team-select" style="max-height: 200px;">${teamCheckboxes || '<p class="small">No teams available.</p>'}</div>
+    <div id="next-season-squad-area" style="margin-top:15px; max-height: 300px; overflow-y: auto;"></div>
+  `;
+  db.teams.forEach(team => {
+    const teamId = team.id;
+    const isInTournament = t.teamIds.includes(teamId);
+    const oldSquad = (t.teamSquads && t.teamSquads[teamId]) ? t.teamSquads[teamId] : [];
+    const html = `<div class="squad-select-box" id="next-squad-box-${teamId}" style="display: ${isInTournament ? 'block' : 'none'};">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span class="small" style="font-weight:bold;">${teamChipHtml(team.name, team.color, team.logo, true)} Squad</span>
+        <span class="small" style="cursor:pointer; color:#8a94a6; text-decoration:underline;" onclick="toggleAllNextSquadPlayers('${teamId}')">Select/Deselect All</span>
+      </div>
+      <div class="team-select">${db.players.map(p => `<label><input type="checkbox" value="${p.id}" class="next-squad-player-${teamId}" ${oldSquad.includes(p.id) ? 'checked' : ''} /> <span style="font-size:12px;">${p.name}</span></label>`).join("")}</div>
+    </div>`;
+    $("#next-season-squad-area").insertAdjacentHTML('beforeend', html);
+  });
+  renderNextFormatConfig(tid);
+  $("#modal-save").onclick = () => {
+    const newSeasonName = $("#next-season-name").value.trim();
+    if (!newSeasonName) return alert("Please enter a season name.");
+    const newFormat = $("#next-format-select").value;
+    const newMode = newFormat === 'br' ? 'standard' : $("#next-mode-select").value;
+    const selectedTeamIds = [...$$(".next-season-team-cb:checked")].map(c => c.value);
+    if (selectedTeamIds.length < 2) return alert("Select at least 2 teams for the next season.");
+    if (newFormat === 'tvt' && selectedTeamIds.length !== 2) return alert("Team vs Team needs exactly 2 teams.");
+    const newConfig = {};
+    if (newFormat === 'br') {
+      newConfig.matchCount = Math.max(1, +$("#next-match-count").value || 6);
+      newConfig.killPoints = Math.max(0, +$("#next-kill-points").value || 1);
+      const pPreset = $("#next-placement-preset").value;
+      let pp;
+      if (pPreset === 'standard') pp = [...PLACEMENT_PRESETS.standard];
+      else if (pPreset === 'pubgpc') pp = [...PLACEMENT_PRESETS.pubgpc];
+      else if (pPreset === 'pmpl') pp = [...PLACEMENT_PRESETS.pmpl];
+      else {
+        const custom = ($("#next-placement-custom").value || '').split(',').map(s => Math.max(0, parseInt(s.trim()) || 0));
+        pp = custom.length > 0 && custom.some(x => x > 0) ? custom : [...PLACEMENT_PRESETS.standard];
+      }
+      newConfig.placementPoints = pp;
+    } else if (newFormat === 'tvt') newConfig.bestOf = Math.max(1, +$("#next-best-of").value || 3);
+    else if (newFormat === 'knockout') newConfig.koRule = $("#next-ko-rule").value;
+    else if (newFormat === 'group_knockout') {
+      newConfig.groupSize = Math.max(2, +$("#next-group-size").value || 4);
+      newConfig.advancePerGroup = Math.max(1, +$("#next-advance").value || 2);
+      newConfig.koRule = $("#next-ko-rule").value;
+    } else if (newFormat === 'league_knockout') {
+      newConfig.leagueFormat = $("#next-league-format").value;
+      newConfig.knockoutTeams = Math.max(2, +$("#next-ko-teams").value || 4);
+      newConfig.koRule = $("#next-ko-rule").value;
+    }
+    const teamSquads = {};
+    for (const tid of selectedTeamIds) {
+      const checkedPlayers = [...document.querySelectorAll(`.next-squad-player-${tid}:checked`)].map(cb => cb.value);
+      if (checkedPlayers.length === 0) return alert(`Please select at least 1 player for each team.`);
+      teamSquads[tid] = checkedPlayers;
+    }
+    executeNextSeason(t, newSeasonName, newFormat, newMode, selectedTeamIds, teamSquads, newConfig);
+  };
+  $("#modal").style.display = "flex";
+}
+window.openNextSeasonModal = openNextSeasonModal;
+
+function onNextFormatChange(tid) {
+  const format = $("#next-format-select").value;
+  const modeSel = $("#next-mode-select");
+  if (format === 'br') { modeSel.value = 'standard'; modeSel.disabled = true; }
+  else modeSel.disabled = false;
+  renderNextFormatConfig(tid);
+}
+window.onNextFormatChange = onNextFormatChange;
+
+function renderNextFormatConfig(tid) {
+  const t = db.tournaments.find(x => x.id === tid);
+  if (!t) return;
+  const c = $("#next-format-config");
+  if (!c) return;
+  const format = $("#next-format-select").value;
+  const sameFormat = t.format === format;
+  const cfg = sameFormat ? (t.config || {}) : {};
+  const koRuleHTML = `<div class="field-row"><label>Knockout Seeding</label>
+    <select id="next-ko-rule">
+      <option value="standard" ${cfg.koRule==='standard'?'selected':''}>Standard (1v4, 2v3)</option>
+      <option value="cross" ${cfg.koRule==='cross'?'selected':''}>Cross (1v3, 2v4)</option>
+      <option value="ipl" ${cfg.koRule==='ipl'?'selected':''}>IPL Playoffs (Top 4)</option>
+    </select></div>`;
+
+  if (format === 'br') {
+    const presetDefault = (() => {
+      const pp = cfg.placementPoints || [];
+      if (JSON.stringify(pp.slice(0, 8)) === JSON.stringify(PLACEMENT_PRESETS.standard) && pp.length === 8) return 'standard';
+      if (JSON.stringify(pp.slice(0, 8)) === JSON.stringify(PLACEMENT_PRESETS.pubgpc) && pp.length === 8) return 'pubgpc';
+      if (pp.length === 16 && pp[0] === 10 && pp[7] === 1) return 'pmpl';
+      return 'custom';
+    })();
+    const customVal = presetDefault === 'custom' ? (cfg.placementPoints || []).join(',') : '';
+    c.innerHTML = `<div class="config-grid">
+      <div class="field-row"><label>Matches</label><input type="number" id="next-match-count" min="1" value="${cfg.matchCount || 6}" /></div>
+      <div class="field-row"><label>Points per Kill</label><input type="number" id="next-kill-points" min="0" value="${cfg.killPoints || 1}" /></div>
+      <div class="field-row"><label>Placement Points</label>
+        <select id="next-placement-preset" onchange="onNextPlacementChange()">
+          <option value="standard" ${presetDefault==='standard'?'selected':''}>Standard (10-6-5-4-3-2-1-1)</option>
+          <option value="pubgpc" ${presetDefault==='pubgpc'?'selected':''}>PUBG PC (8-5-4-3-2-1-1-1)</option>
+          <option value="pmpl" ${presetDefault==='pmpl'?'selected':''}>PMPL (16 positions)</option>
+          <option value="custom" ${presetDefault==='custom'?'selected':''}>Custom</option>
+        </select>
+      </div>
+      <div class="field-row" id="next-placement-custom-row" style="display:${presetDefault==='custom'?'block':'none'};">
+        <label>Custom Points</label>
+        <input type="text" id="next-placement-custom" placeholder="e.g. 10,6,5,4,3,2,1,1,0,0" value="${escapeHtml(customVal)}" />
+      </div>
+    </div>`;
+  } else if (format === 'tvt') {
+    c.innerHTML = `<div class="field-row"><label>Best of</label><input type="number" id="next-best-of" min="1" value="${cfg.bestOf || 3}" /></div><div class="next-format-hint">⚠️ Team vs Team requires exactly 2 teams selected.</div>`;
+  } else if (format === 'knockout') c.innerHTML = koRuleHTML;
+  else if (format === 'group_knockout') {
+    c.innerHTML = `<div class="config-grid">
+      <div class="field-row"><label>Teams per Group</label><input type="number" id="next-group-size" min="2" value="${cfg.groupSize || 4}" /></div>
+      <div class="field-row"><label>Top teams per group</label><input type="number" id="next-advance" min="1" value="${cfg.advancePerGroup || 2}" /></div>
+    </div>${koRuleHTML}`;
+  } else if (format === 'league_knockout') {
+    c.innerHTML = `<div class="config-grid">
+      <div class="field-row"><label>League Format</label><select id="next-league-format"><option value="rr_single" ${(cfg.leagueFormat||'rr_single')==='rr_single'?'selected':''}>Single Round Robin</option><option value="rr_double" ${cfg.leagueFormat==='rr_double'?'selected':''}>Double Round Robin</option></select></div>
+      <div class="field-row"><label>Top teams to KO</label><input type="number" id="next-ko-teams" min="2" value="${cfg.knockoutTeams || 4}" /></div>
+    </div>${koRuleHTML}`;
+  } else c.innerHTML = `<div class="next-format-hint">✅ Round Robin — no additional settings needed.</div>`;
+}
+
+function onNextPlacementChange() {
+  const preset = $("#next-placement-preset")?.value;
+  const row = $("#next-placement-custom-row");
+  if (row) row.style.display = preset === 'custom' ? 'block' : 'none';
+}
+window.onNextPlacementChange = onNextPlacementChange;
+
+function executeNextSeason(t, newSeasonName, newFormat, newMode, selectedTeamIds, teamSquads, newConfig) {
+  const newTournamentId = uid();
+  const newT = {
+    id: newTournamentId, name: t.name, season: newSeasonName,
+    date: new Date().toISOString().split('T')[0], prize: t.prize,
+    format: newFormat, mode: newMode, teamIds: selectedTeamIds, teamSquads,
+    config: newConfig, matches: generateFixtures(newFormat, selectedTeamIds, newConfig),
+    status: "upcoming", winner: "", parentId: t.id
+  };
+  db.tournaments.push(newT);
+  closeModal(); save(); openTournament(newTournamentId);
+}
+function toggleNextSeasonSquad(teamId, isChecked) {
+  const box = document.getElementById(`next-squad-box-${teamId}`);
+  if (box) box.style.display = isChecked ? 'block' : 'none';
+}
+function toggleAllNextSquadPlayers(teamId) {
+  const checkboxes = document.querySelectorAll(`.next-squad-player-${teamId}`);
+  const allChecked = [...checkboxes].every(cb => cb.checked);
+  checkboxes.forEach(cb => cb.checked = !allChecked);
+}
+window.toggleNextSeasonSquad = toggleNextSeasonSquad;
+window.toggleAllNextSquadPlayers = toggleAllNextSquadPlayers;
+
+/* ============================================================
+   BR MATCH MODAL (with Placement Points)
+   ============================================================ */
+function openBRMatch(tid, mid) {
+  if (!currentUser) return alert("Admin only!");
+  const t = db.tournaments.find(x => x.id === tid);
+  const m = t.matches.find(x => x.id === mid);
+  const placementPoints = (t.config && t.config.placementPoints) || [10, 6, 5, 4, 3, 2, 1, 1];
+  window.__brPlacementPoints = placementPoints;
+
+  const results = m.results || t.teamIds.map(id => ({ teamId: id, kills: 0, placementPts: 0, position: null }));
+  const map = Object.fromEntries(results.map(r => [r.teamId, r]));
+
+  $("#modal-title").textContent = `Match ${m.matchNo} — Results`;
+
+  const ptsTableHtml = placementPoints.map((pts, i) =>
+    `<span style="padding:3px 8px; background:#161a22; border-radius:6px; color:#b9c0cc; font-size:12px;">#${i+1}: <strong style="color:#f5a623">${pts}</strong></span>`
+  ).join('');
+
+  $("#modal-body").innerHTML = `
+    <table>
+      <tr><th>Team</th><th>Pos</th><th>Kills</th><th>Place Pts</th></tr>
+      ${t.teamIds.map(id => {
+        const r = map[id] || { kills: 0, placementPts: 0, position: null };
+        const pts = (r.position && placementPoints[r.position - 1] !== undefined)
+          ? placementPoints[r.position - 1]
+          : (r.placementPts || 0);
+        return `<tr>
+          <td>${teamDisplay(id, {compact:true})}</td>
+          <td><input type="number" min="1" max="${t.teamIds.length}" data-team="${id}" data-field="position" value="${r.position || ''}" onchange="onBRPositionChange(this)" style="width:60px;" /></td>
+          <td><input type="number" min="0" data-team="${id}" data-field="kills" value="${r.kills||0}" /></td>
+          <td><input type="number" min="0" data-team="${id}" data-field="placementPts" value="${pts}" /></td>
+        </tr>`;
+      }).join("")}
+    </table>
+    <div class="placement-preview">
+      <div class="pp-title">📋 Placement Points Table</div>
+      <div class="pp-chips">${ptsTableHtml}</div>
+      <p class="small" style="margin-top:8px; color:#8a94a6; font-style:italic;">Position দিলে auto-fill হবে। Place Pts ম্যানুয়ালিও বদলানো যাবে।</p>
+    </div>
+  `;
+
+  $("#modal-save").onclick = () => {
+    const newResults = t.teamIds.map(id => {
+      const posEl = $(`#modal-body input[data-team="${id}"][data-field="position"]`);
+      const killsEl = $(`#modal-body input[data-team="${id}"][data-field="kills"]`);
+      const ptsEl = $(`#modal-body input[data-team="${id}"][data-field="placementPts"]`);
+      return {
+        teamId: id,
+        position: posEl.value ? Math.max(1, parseInt(posEl.value) || 1) : null,
+        kills: Math.max(0, parseInt(killsEl.value) || 0),
+        placementPts: Math.max(0, parseInt(ptsEl.value) || 0)
+      };
+    });
+    m.results = newResults;
+    m.status = "completed";
+    closeModal(); save(); renderTournamentDetail();
+  };
+  $("#modal").style.display = "flex";
+}
+window.openBRMatch = openBRMatch;
+
+function onBRPositionChange(input) {
+  const pos = parseInt(input.value) || 0;
+  const pts = (window.__brPlacementPoints && window.__brPlacementPoints[pos - 1]) || 0;
+  const row = input.closest('tr');
+  const ptsInput = row.querySelector('input[data-field="placementPts"]');
+  if (ptsInput) ptsInput.value = pts;
+}
+window.onBRPositionChange = onBRPositionChange;
+
+/* ============================================================
+   WOW MATCH MODAL
+   ============================================================ */
+function openWOWMatch(tid, mid) {
+  if (!currentUser) return alert("Admin only!");
+  const t = db.tournaments.find(x => x.id === tid);
+  const m = t.matches.find(x => x.id === mid);
+  if (!m.teamA || !m.teamB) return alert("Teams are not assigned yet for this match.");
+  const aPids = t.teamSquads && t.teamSquads[m.teamA] ? t.teamSquads[m.teamA] : [];
+  const bPids = t.teamSquads && t.teamSquads[m.teamB] ? t.teamSquads[m.teamB] : [];
+  const aPlayers = aPids.map(pid => db.players.find(p => p.id === pid)).filter(Boolean);
+  const bPlayers = bPids.map(pid => db.players.find(p => p.id === pid)).filter(Boolean);
+  if (aPlayers.length === 0 || bPlayers.length === 0) return alert("No players found in the squad for this match.");
+  const getKills = (pid) => { const s = m.playerStats?.find(s => s.playerId === pid); return s ? s.kills : 0; };
+  $("#modal-title").textContent = `${m.name ? m.name : (m.matchNo ? 'Match ' + m.matchNo : 'Round ' + m.round)} — WOW Mode`;
+  $("#modal-body").innerHTML = `
+    <div class="wow-modal-score-row">
+      <span style="text-align:right;">${teamChipHtml(teamName(m.teamA), teamColor(m.teamA), teamLogo(m.teamA), true)}</span>
+      <input type="number" id="wow-scoreA" value="${m.scoreA}" />
+      <span style="text-align:center; flex:0;"> - </span>
+      <input type="number" id="wow-scoreB" value="${m.scoreB}" />
+      <span>${teamChipHtml(teamName(m.teamB), teamColor(m.teamB), teamLogo(m.teamB), true)}</span>
+    </div>
+    <div class="wow-modal-players">
+      <div><h4 style="margin-bottom:10px; font-size:14px;">${teamChipHtml(teamName(m.teamA), teamColor(m.teamA), teamLogo(m.teamA), true)}</h4>
+        ${aPlayers.map(p => `<div class="wow-player-input-group"><span>${escapeHtml(p.name)}</span><input type="number" min="0" class="wow-kills" data-player="${p.id}" data-name="${escapeHtml(p.name)}" data-team="${m.teamA}" value="${getKills(p.id)}" /></div>`).join("")}</div>
+      <div><h4 style="margin-bottom:10px; font-size:14px;">${teamChipHtml(teamName(m.teamB), teamColor(m.teamB), teamLogo(m.teamB), true)}</h4>
+        ${bPlayers.map(p => `<div class="wow-player-input-group"><span>${escapeHtml(p.name)}</span><input type="number" min="0" class="wow-kills" data-player="${p.id}" data-name="${escapeHtml(p.name)}" data-team="${m.teamB}" value="${getKills(p.id)}" /></div>`).join("")}</div>
+    </div>`;
+  $("#modal-save").onclick = () => {
+    const scoreA = Math.max(0, parseInt($("#wow-scoreA").value) || 0);
+    const scoreB = Math.max(0, parseInt($("#wow-scoreB").value) || 0);
+    const playerStats = [];
+    $$(".wow-kills").forEach(input => { playerStats.push({
+      playerId: input.dataset.player, name: input.dataset.name, teamId: input.dataset.team,
+      kills: Math.max(0, parseInt(input.value) || 0)
+    }); });
+    m.scoreA = scoreA; m.scoreB = scoreB; m.playerStats = playerStats; m.status = "completed";
+    if (scoreA > scoreB) m.winner = m.teamA;
+    else if (scoreB > scoreA) m.winner = m.teamB;
+    else m.winner = "draw";
+    if (t.format === "group_knockout" || t.format === "league_knockout") checkAndAdvanceTeams(t);
+    if (t.format === "knockout" || t.format === "group_knockout" || t.format === "league_knockout") {
+      if (t.config.koRule === 'ipl') propagateIPLKnockout(t); else propagateKnockout(t);
+    }
+    closeModal(); save(); renderTournamentDetail();
+  };
+  $("#modal").style.display = "flex";
+}
+window.openWOWMatch = openWOWMatch;
+function closeModal() { $("#modal").style.display = "none"; }
+window.closeModal = closeModal;
+
+/* ============================================================
+   STANDINGS
+   ============================================================ */
+function renderStandings(t) {
+  const el = $("#standings-section");
+  if (t.format === "knockout") {
+    const fr = Math.max(...t.matches.map(m => m.round));
+    const final = t.matches.find(m => m.round === fr);
+    el.innerHTML = `<div class="card">${final && final.winner ? `<p style="font-size:14px">🏆 Winner: <strong>${teamDisplay(final.winner)}</strong></p>` : `<p class="small">Complete all matches to determine the winner.</p>`}</div>`;
+    return;
+  }
+  if (t.format === "br") {
+    const stats = standingsBR(t);
+    el.innerHTML = `<table>
+      <tr><th>#</th><th>Team</th><th>P</th><th>Kills</th><th>Place</th><th>Total</th><th>W</th></tr>
+      ${stats.map((s, i) => `<tr><td>${i+1}</td><td>${teamDisplay(s.teamId, {compact:true})}</td><td>${s.played}</td><td>${s.kills}</td><td>${s.placePts}</td><td><strong style="color:#f5a623">${s.total}</strong></td><td>${s.wins}</td></tr>`).join("")}
+    </table>`;
+    return;
+  }
+  if (t.format === "group_knockout" || t.format === "league_knockout") {
+    let html = "";
+    if (t.format === "group_knockout") {
+      const groups = {};
+      t.matches.filter(m => m.stage === 'group').forEach(m => { if(m.group) groups[m.group] = true; });
+      html += Object.keys(groups).sort().map(g => {
+        const s = standingsH2H(t, 'group', g);
+        return `<p class="small" style="margin:10px 0 6px"><strong>Group ${g}</strong></p>${t.mode === 'wow' ? renderWOWStandingsTable(t, s, 'group') : renderH2HStandingsTable(s)}`;
+      }).join("");
+    } else {
+      const s = standingsH2H(t, 'league');
+      html += `<p class="small" style="margin:10px 0 6px"><strong>League Standings</strong></p>${t.mode === 'wow' ? renderWOWStandingsTable(t, s, 'league') : renderH2HStandingsTable(s)}`;
+    }
+    el.innerHTML = html;
+    return;
+  }
+  const stats = standingsH2H(t, 'league');
+  el.innerHTML = t.mode === 'wow' ? renderWOWStandingsTable(t, stats, 'league') : renderH2HStandingsTable(stats);
+}
+
+/* ============ WOW Standings (No. Team W D L +/- DIF P) ============ */
+function renderWOWStandingsTable(t, stats, stageFilter) {
+  stats.forEach(s => {
+    let scoreFor = 0, scoreAgainst = 0;
+    const relevantMatches = t.matches.filter(m =>
+      (m.stage === stageFilter || (!m.stage && t.format !== "group_knockout" && t.format !== "league_knockout")) &&
+      m.teamA && m.teamB &&
+      (m.teamA === s.teamId || m.teamB === s.teamId)
+    );
+    relevantMatches.forEach(m => {
+      if (m.teamA === s.teamId) {
+        scoreFor += (m.scoreA || 0);
+        scoreAgainst += (m.scoreB || 0);
+      } else {
+        scoreFor += (m.scoreB || 0);
+        scoreAgainst += (m.scoreA || 0);
+      }
+    });
+    s.scoreFor = scoreFor;
+    s.scoreAgainst = scoreAgainst;
+    s.scoreDiff = scoreFor - scoreAgainst;
+  });
+
+  return `<table>
+    <tr>
+      <th>No.</th>
+      <th>Team</th>
+      <th>W</th>
+      <th>D</th>
+      <th>L</th>
+      <th>+/-</th>
+      <th>DIF</th>
+      <th>P</th>
+    </tr>
+    ${stats.map((s, i) => `<tr>
+      <td>${i+1}</td>
+      <td>${teamDisplay(s.teamId, {compact:true})}</td>
+      <td>${s.W}</td>
+      <td>${s.D}</td>
+      <td>${s.L}</td>
+      <td>${s.scoreFor}-${s.scoreAgainst}</td>
+      <td>${s.scoreDiff > 0 ? "+" + s.scoreDiff : s.scoreDiff}</td>
+      <td><strong style="color:#f5a623">${s.pts}</strong></td>
+    </tr>`).join("")}
+  </table>`;
+}
+
+function renderH2HStandingsTable(stats) {
+  return `<table>
+    <tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>Diff</th><th>Pts</th></tr>
+    ${stats.map((s, i) => `<tr>
+      <td>${i+1}</td><td>${teamDisplay(s.teamId, {compact:true})}</td><td>${s.played}</td>
+      <td>${s.W}</td><td>${s.D}</td><td>${s.L}</td>
+      <td>${s.diff > 0 ? "+" + s.diff : s.diff}</td>
+      <td><strong style="color:#f5a623">${s.pts}</strong></td>
+    </tr>`).join("")}
+  </table>`;
+}
+
+function standingsBR(t) {
+  const stats = {};
+  t.teamIds.forEach(id => stats[id] = { teamId: id, played: 0, kills: 0, placePts: 0, total: 0, wins: 0 });
+  t.matches.forEach(m => {
+    if (!m.results) return;
+    let bestPts = -1, bestTeam = null;
+    m.results.forEach(r => {
+      if (!stats[r.teamId]) return;
+      const kills = r.kills || 0, pp = r.placementPts || 0;
+      const tot = kills * (t.config.killPoints || 1) + pp;
+      stats[r.teamId].kills += kills;
+      stats[r.teamId].placePts += pp;
+      stats[r.teamId].total += tot;
+      stats[r.teamId].played += 1;
+      if (tot > bestPts) { bestPts = tot; bestTeam = r.teamId; }
+      else if (tot === bestPts) bestTeam = null;
+    });
+    if (bestTeam) stats[bestTeam].wins += 1;
+  });
+  return Object.values(stats).sort((a, b) => b.total - a.total || b.wins - a.wins || b.kills - a.kills);
+}
+
+function standingsH2H(t, stageFilter, group) {
+  const stats = {};
+  const list = t.matches.filter(m =>
+    (m.stage === stageFilter || (!m.stage && !['group_knockout', 'league_knockout'].includes(t.format))) &&
+    (!group || m.group === group) && m.teamA && m.teamB);
+  list.forEach(m => { [m.teamA, m.teamB].forEach(id => { if (!stats[id]) stats[id] = { teamId: id, played: 0, W: 0, L: 0, D: 0, pts: 0, diff: 0 }; }); });
+  list.forEach(m => {
+    stats[m.teamA].played++; stats[m.teamB].played++;
+    stats[m.teamA].diff += (m.scoreA || 0) - (m.scoreB || 0);
+    stats[m.teamB].diff += (m.scoreB || 0) - (m.scoreA || 0);
+    if (m.winner === m.teamA) { stats[m.teamA].W++; stats[m.teamA].pts += 3; stats[m.teamB].L++; }
+    else if (m.winner === m.teamB) { stats[m.teamB].W++; stats[m.teamB].pts += 3; stats[m.teamA].L++; }
+    else if (m.winner === "draw") { stats[m.teamA].D++; stats[m.teamB].D++; stats[m.teamA].pts++; stats[m.teamB].pts++; }
+  });
+  return Object.values(stats).sort((a, b) => b.pts - a.pts || b.diff - a.diff || b.W - a.W);
+}
+
+/* ============================================================
+   KILL RANKINGS
+   ============================================================ */
+function renderKillRankings(t) {
+  const el = $("#kills-section");
+  let tKills = {}, pKills = {};
+  t.teamIds.forEach(id => tKills[id] = 0);
+  t.matches.forEach(m => {
+    if (t.format === 'br' && m.results) m.results.forEach(r => { if (tKills[r.teamId] !== undefined) tKills[r.teamId] += (r.kills || 0); });
+    if (m.playerStats) m.playerStats.forEach(p => {
+      const key = p.playerId || p.name;
+      if (!pKills[key]) pKills[key] = { name: p.name || playerName(p.playerId), teamId: p.teamId, kills: 0 };
+      pKills[key].kills += p.kills;
+      if (t.format !== 'br' && tKills[p.teamId] !== undefined) tKills[p.teamId] += p.kills;
+    });
+  });
+  const teamKills = Object.keys(tKills).map(id => ({ teamId: id, kills: tKills[id] })).sort((a, b) => b.kills - a.kills);
+  const playerKills = Object.values(pKills).sort((a, b) => b.kills - a.kills);
+  el.innerHTML = `<div class="rank-grid">
+    <div class="rank-box"><h4>Top Teams (Kills)</h4>
+      <div class="table-wrap" style="margin-bottom:0;"><table class="compact-table">
+        <tr><th>#</th><th>Team</th><th>Kills</th></tr>
+        ${teamKills.map((s, i) => `<tr><td>${i+1}</td><td>${teamDisplay(s.teamId, {compact:true})}</td><td><strong style="color:#f5a623">${s.kills}</strong></td></tr>`).join("")}
+      </table></div>
+    </div>
+    <div class="rank-box"><h4>Top Players (Kills)</h4>
+      <div class="table-wrap" style="margin-bottom:0;"><table class="compact-table">
+        <tr><th>#</th><th>Player</th><th>Team</th><th>Kills</th></tr>
+        ${playerKills.length > 0 ? playerKills.map((s, i) => `<tr><td>${i+1}</td><td>${escapeHtml(s.name)}</td><td>${teamDisplay(s.teamId, {compact:true})}</td><td><strong style="color:#f5a623">${s.kills}</strong></td></tr>`).join("") : `<tr><td colspan="4" class="empty" style="padding:15px;">No player kills recorded.</td></tr>`}
+      </table></div>
+    </div>
+  </div>`;
+}
+
+/* ============================================================
+   TEAM SQUAD TAB
+   ============================================================ */
+function renderTeamSquad(t) {
+  const el = $("#squad-section");
+  if (t.teamIds.length === 0) { el.innerHTML = `<div class="empty">No teams in this tournament.</div>`; return; }
+  let html = `<div class="squad-grid">`;
+  t.teamIds.forEach(teamId => {
+    const team = db.teams.find(x => x.id === teamId);
+    const pids = t.teamSquads && t.teamSquads[teamId] ? t.teamSquads[teamId] : [];
+    const players = pids.map(pid => db.players.find(p => p.id === pid)).filter(Boolean);
+    const color = team?.color || '#f5a623';
+    html += `<div class="squad-card" style="border-left:4px solid ${color};">
+      <h4 style="color:${color};">${team ? teamChipHtml(team.name, color, team.logo, true) : 'Unknown Team'}</h4>
+      <ul>${players.length > 0 ? players.map(p => {
+        const isCap = team && team.captainId === p.id;
+        return `<li><div><span style="color:#e6e6e6; font-size:13px;">${escapeHtml(p.name)}</span>${isCap ? '<span class="captain-badge">C</span>' : ''}</div><span>${escapeHtml(p.pubgId || '')}</span></li>`;
+      }).join("") : '<li class="small" style="color:#6b7482;">No players added yet.</li>'}</ul>
+    </div>`;
+  });
+  html += `</div>`;
+  el.innerHTML = html;
+}
+
+/* ============================================================
+   RENDER ALL
+   ============================================================ */
+function renderAll() {
+  renderDashboard();
+  renderTournaments();
+  renderTeams();
+  renderPlayers();
+  renderPerformance();
+  renderHall();
+  if (currentTournamentId) renderTournamentDetail();
+  updateLogoUI();
+}
+renderAll();
+</script>
+</body>
+</html>
