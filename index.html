@@ -14,14 +14,11 @@
   body { font-family: system-ui, "Segoe UI", sans-serif; background: #0f1115; color: #e6e6e6; display: flex; min-height: 100vh; }
   aside { width: 220px; background: #161a22; padding: 20px; position: sticky; top: 0; height: 100vh; flex-shrink: 0; display: flex; flex-direction: column; }
   aside h1 { font-size: 17px; color: #f5a623; margin-bottom: 10px; line-height: 1.3; }
-  
-  /* Auth Status */
   .auth-status { font-size: 12px; padding: 8px; background: #0f1115; border-radius: 8px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #2a3340; }
   .auth-status .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
   .auth-status.viewer .dot { background: #ffb833; }
   .auth-status.admin .dot { background: #5ad47a; }
   .auth-btn { background: transparent; border: 0; color: #f5a623; font-size: 11px; cursor: pointer; text-decoration: underline; }
-  
   .nav-btn { display: block; width: 100%; text-align: left; padding: 11px 14px; background: transparent; color: #b9c0cc; border: 0; border-radius: 8px; cursor: pointer; font-size: 14px; margin-bottom: 5px; }
   .nav-btn:hover { background: #1f2530; color: #fff; }
   .nav-btn.active { background: #f5a623; color: #10130f; font-weight: 600; }
@@ -55,6 +52,7 @@
   th { background: #1b2130; color: #8a94a6; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
   tr:last-child td { border-bottom: 0; }
   .del { background: transparent; border: 0; color: #ff5b5b; cursor: pointer; font-size: 16px; }
+  .edit-btn { background: transparent; border: 0; color: #f5a623; cursor: pointer; font-size: 16px; margin-right: 8px; }
   .badge { padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
   .upcoming { background: #1e2a3d; color: #6fa8ff; }
   .ongoing { background: #3d2a1e; color: #ffb833; }
@@ -97,7 +95,7 @@
   .wow-score { font-size: 24px; color: #fff; }
   .wow-score span { color: #f5a623; margin: 0 10px; }
   .wow-players { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 16px; }
-  .wow-player-row { display: flex; justify-content: space-between; padding: 6px 0; color: #ddd; }
+  .wow-player-row { display: flex; justify-content: space-between; padding: 6px 0; color: #ddd; align-items: center; }
   .wow-player-row .kills { color: #fff; font-weight: 600; }
   .wow-vs { text-align: center; color: #666; font-size: 13px; margin-bottom: 10px; text-transform: uppercase; }
   .squad-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
@@ -133,17 +131,29 @@
   .perf-tab-btn.active { background: #f5a623; color: #10130f; border-color: #f5a623; }
   .perf-table th, .perf-table td { padding: 10px 12px; font-size: 13px; }
   .mvp-badge { background: #ffd700; color: #000; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-left: 4px; }
+  
+  /* Team & Player Chips */
   .team-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 5px; border-radius: 20px; font-size: 13px; font-weight: 600; max-width: 100%; vertical-align: middle; line-height: 1.4; white-space: nowrap; }
   .team-chip > span.tc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .team-chip.compact { padding: 2px 8px 2px 4px; font-size: 12px; gap: 4px; }
   .team-logo-img { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.25); display: inline-block; }
   .team-chip.compact .team-logo-img { width: 14px; height: 14px; }
   .team-logo-emoji { font-size: 14px; line-height: 1; flex-shrink: 0; }
-  .logo-upload-box { width: 64px; height: 64px; border-radius: 12px; background: #0f1115; border: 2px dashed #2a3340; cursor: pointer; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; transition: border-color 0.15s, background 0.15s; position: relative; }
-  .logo-upload-box:hover { border-color: #f5a623; background: #141822; }
-  .logo-upload-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .logo-upload-box .placeholder { font-size: 24px; color: #6b7482; pointer-events: none; }
-  .logo-picker { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  
+  /* Player Avatar */
+  .player-avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 8px; background: #222a36; border: 1px solid #2a3340; display: inline-block; }
+  .player-avatar.lg { width: 40px; height: 40px; margin-right: 12px; }
+  .player-avatar.sm { width: 20px; height: 20px; margin-right: 6px; }
+
+  /* Upload Boxes */
+  .logo-upload-box, .avatar-upload-box { width: 64px; height: 64px; background: #0f1115; border: 2px dashed #2a3340; cursor: pointer; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; transition: border-color 0.15s; position: relative; }
+  .logo-upload-box { border-radius: 12px; }
+  .avatar-upload-box { border-radius: 50%; }
+  .logo-upload-box:hover, .avatar-upload-box:hover { border-color: #f5a623; background: #141822; }
+  .logo-upload-box img, .avatar-upload-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .logo-upload-box .placeholder, .avatar-upload-box .placeholder { font-size: 24px; color: #6b7482; pointer-events: none; }
+  
+  .logo-picker, .avatar-picker { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .color-picker-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .picker-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; padding: 12px; background: #0f1115; border: 1px solid #2a3340; border-radius: 8px; }
   .picker-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -155,6 +165,8 @@
   .color-preset:hover { transform: scale(1.15); border-color: #fff; }
   .team-color-input { width: 48px !important; height: 48px; padding: 3px !important; cursor: pointer; flex: none !important; border-radius: 10px; }
   .team-preview-wrap { display: flex; align-items: center; min-height: 48px; padding: 4px 0; }
+  
+  /* Hall of Fame */
   .hof-section { margin-bottom: 32px; }
   .hof-section > h3 { color: #f5a623; font-size: 18px; margin-bottom: 14px; border-bottom: 2px solid #222a36; padding-bottom: 8px; display: flex; align-items: center; gap: 8px; }
   .record-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
@@ -216,7 +228,7 @@
 
   /* Hide edit buttons for non-admin */
   body:not(.is-admin) .admin-only { display: none !important; }
-  body:not(.is-admin) input[type="number"] { pointer-events: none; opacity: 0.7; }
+  body:not(.is-admin) input[type="number"], body:not(.is-admin) input[type="text"], body:not(.is-admin) input[type="email"], body:not(.is-admin) input[type="password"] { pointer-events: none; opacity: 0.7; }
 
   @media (max-width: 768px) {
     body { flex-direction: column; }
@@ -362,6 +374,7 @@
     <div id="tournament-detail"></div>
   </section>
 
+  <!-- TEAMS PAGE -->
   <section id="page-teams" class="page">
     <h2>Teams</h2>
     <form class="card admin-only" id="form-team">
@@ -379,7 +392,7 @@
               <span class="placeholder" id="logo-placeholder">🎯</span>
             </div>
             <div style="display:flex; flex-direction:column; gap:6px;">
-              <button type="button" class="btn ghost small" onclick="document.getElementById('logo-file-input').click()">📷 Upload Image</button>
+              <button type="button" class="btn ghost small" onclick="document.getElementById('logo-file-input').click()">📷 Upload Logo</button>
               <button type="button" class="btn ghost small" id="logo-clear-btn" onclick="clearLogoImage()" style="display:none;">✕ Remove</button>
             </div>
             <input type="file" id="logo-file-input" accept="image/*" style="display:none;" onchange="handleLogoUpload(this)" />
@@ -431,21 +444,31 @@
           <span class="picker-label">Live Preview</span>
           <div class="team-preview-wrap" id="team-preview"></div>
         </div>
-        <div style="display:flex; align-items:flex-end;">
-          <button type="submit" class="btn">Add Team</button>
+        <div style="display:flex; align-items:flex-end; gap: 8px;">
+          <button type="submit" class="btn" id="btn-save-team">Add Team</button>
+          <button type="button" class="btn ghost" id="btn-cancel-team" onclick="cancelTeamEdit()" style="display:none;">Cancel</button>
         </div>
       </div>
     </form>
     <div class="table-wrap" id="list-teams"></div>
   </section>
 
+  <!-- PLAYERS PAGE -->
   <section id="page-players" class="page">
     <h2>Players</h2>
     <form class="card admin-only" id="form-player">
       <div class="row">
+        <div class="avatar-picker">
+          <div class="avatar-upload-box" id="player-avatar-box" onclick="document.getElementById('player-avatar-input').click()" title="Upload profile picture">
+            <img id="player-avatar-preview" src="" style="display:none;" alt="avatar" />
+            <span class="placeholder" id="player-avatar-placeholder">👤</span>
+          </div>
+          <input type="file" id="player-avatar-input" accept="image/*" style="display:none;" onchange="handlePlayerAvatarUpload(this)" />
+        </div>
         <input name="name" placeholder="Player name *" required />
         <input name="pubgId" placeholder="PUBG ID" />
-        <button type="submit" class="btn">Add Player</button>
+        <button type="submit" class="btn" id="btn-save-player">Add Player</button>
+        <button type="button" class="btn ghost" id="btn-cancel-player" onclick="cancelPlayerEdit()" style="display:none;">Cancel</button>
       </div>
     </form>
     <div class="table-wrap" id="list-players"></div>
@@ -500,8 +523,8 @@
 /* ============================================================
    FIREBASE CONFIG & INIT
    ============================================================ */
- const firebaseConfig = {
-  apiKey: "AIzaSyAKyCmfgSb9tbtoob-_MiBwmmkeme0mFgY",
+const firebaseConfig = {
+  apiKey: "AIzaSyAKyCmgfSb9tbtoob-_MiBwmmkeme0mFgY",
   authDomain: "pubg-44c65.firebaseapp.com",
   projectId: "pubg-44c65",
   storageBucket: "pubg-44c65.firebasestorage.app",
@@ -510,8 +533,6 @@
   measurementId: "G-VNH5K25YHC"
 };
 
-
-// Initialize Firebase
 firebase.initializeApp(firebaseConfig);
 const firestore = firebase.firestore();
 const auth = firebase.auth();
@@ -523,12 +544,17 @@ const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-let db = { tournaments: [], teams: [], players: [] }; // Default empty structure
+let db = { tournaments: [], teams: [], players: [] };
 let currentUser = null;
 let currentTournamentId = null;
 let currentDetailTab = 'matches';
-let currentLogo = "🎯";
 let isDataLoaded = false;
+
+// For Editing
+let currentLogo = "🎯";
+let currentPlayerAvatar = "";
+let editingTeamId = null;
+let editingPlayerId = null;
 
 const PLACEMENT_PRESETS = {
   standard: [10, 6, 5, 4, 3, 2, 1, 1],
@@ -557,15 +583,12 @@ auth.onAuthStateChanged(user => {
     authText.textContent = "View Only";
     authBtn.textContent = "Login";
   }
-  
   if (!isDataLoaded) loadData();
 });
 
 function handleAuthClick() {
   if (currentUser) {
-    auth.signOut().then(() => {
-      alert("Logged out successfully.");
-    });
+    auth.signOut().then(() => alert("Logged out successfully."));
   } else {
     $("#login-email").value = "";
     $("#login-password").value = "";
@@ -581,38 +604,31 @@ $("#login-submit-btn").onclick = () => {
   const err = $("#login-error");
 
   if (!email || !pass) return alert("Please enter email and password.");
-
-  btn.disabled = true;
-  btn.textContent = "Logging in...";
-  err.style.display = "none";
+  btn.disabled = true; btn.textContent = "Logging in..."; err.style.display = "none";
 
   auth.signInWithEmailAndPassword(email, pass)
     .then(() => {
       $("#login-modal").style.display = "none";
-      btn.disabled = false;
-      btn.textContent = "Login";
+      btn.disabled = false; btn.textContent = "Login";
     })
     .catch(error => {
       err.textContent = error.message;
       err.style.display = "block";
-      btn.disabled = false;
-      btn.textContent = "Login";
+      btn.disabled = false; btn.textContent = "Login";
     });
 };
 
 function loadData() {
   isDataLoaded = true;
-  // Listen to real-time changes
   firestore.collection("pubg_data").doc("main").onSnapshot((doc) => {
     if (doc.exists) {
       db = doc.data();
-      
-      // Backfill older data
       if (!db.teams) db.teams = [];
       if (!db.players) db.players = [];
       if (!db.tournaments) db.tournaments = [];
       
       db.teams = db.teams.map(t => ({ ...t, logo: t.logo || "🎯", color: t.color || "#f5a623" }));
+      db.players = db.players.map(p => ({ ...p, avatar: p.avatar || "" }));
       db.tournaments = db.tournaments.map(t => {
         if (t.format === 'br' && (!t.config || !t.config.placementPoints)) {
           t.config = t.config || {};
@@ -620,10 +636,8 @@ function loadData() {
         }
         return t;
       });
-      
       renderAll();
     } else {
-      // First time setup: If Firestore is empty, try pushing local data
       const localData = localStorage.getItem("pubg_db_v3");
       if (localData && currentUser) {
         if (confirm("No cloud data found. Upload your local data to the cloud?")) {
@@ -641,15 +655,9 @@ function loadData() {
 }
 
 function save() {
-  if (!currentUser) {
-    alert("You are in View Only mode. Please login as Admin to save changes.");
-    return;
-  }
+  if (!currentUser) return alert("You are in View Only mode. Please login as Admin to save changes.");
   firestore.collection("pubg_data").doc("main").set(db)
-    .then(() => {
-      console.log("Data saved to cloud");
-      localStorage.setItem("pubg_db_v3", JSON.stringify(db)); // Backup locally
-    })
+    .then(() => localStorage.setItem("pubg_db_v3", JSON.stringify(db)))
     .catch(e => {
       console.error("Save error:", e);
       alert("Error saving data: " + e.message);
@@ -657,30 +665,61 @@ function save() {
 }
 
 /* ============================================================
-   LOGO / COLOR HELPERS
+   TEAM & PLAYER HELPERS (Uploads, Display)
    ============================================================ */
 function isImageLogo(logo) { return typeof logo === 'string' && logo.startsWith('data:image'); }
 function pickLogo(emoji) { currentLogo = emoji; updateLogoUI(); }
 function clearLogoImage() { if (isImageLogo(currentLogo)) { currentLogo = "🎯"; updateLogoUI(); } }
-function handleLogoUpload(input) {
+function handleLogoUpload(input) { processImageUpload(input, 128, (dataUrl) => { currentLogo = dataUrl; updateLogoUI(); }); }
+function updateLogoUI() {
+  const preview = $("#logo-preview");
+  const placeholder = $("#logo-placeholder");
+  const clearBtn = $("#logo-clear-btn");
+  if (!preview) return;
+  if (isImageLogo(currentLogo)) {
+    preview.src = currentLogo; preview.style.display = 'block';
+    placeholder.style.display = 'none'; clearBtn.style.display = 'inline-block';
+  } else {
+    preview.style.display = 'none'; preview.removeAttribute('src');
+    placeholder.textContent = currentLogo || '🎯';
+    placeholder.style.display = 'block'; clearBtn.style.display = 'none';
+  }
+  updateTeamPreview();
+}
+
+function handlePlayerAvatarUpload(input) { processImageUpload(input, 96, (dataUrl) => { currentPlayerAvatar = dataUrl; updatePlayerAvatarUI(); }); }
+function updatePlayerAvatarUI() {
+  const preview = $("#player-avatar-preview");
+  const placeholder = $("#player-avatar-placeholder");
+  if (!preview) return;
+  if (isImageLogo(currentPlayerAvatar)) {
+    preview.src = currentPlayerAvatar; preview.style.display = 'block';
+    placeholder.style.display = 'none';
+  } else {
+    preview.style.display = 'none'; preview.removeAttribute('src');
+    placeholder.style.display = 'block';
+  }
+}
+
+// Generic image uploader & resizer
+function processImageUpload(input, maxSize, callback) {
   const file = input.files && input.files[0];
   if (!file) return;
   if (!file.type.startsWith('image/')) return alert('Please select an image file.');
   if (file.size > 5 * 1024 * 1024) return alert('Image is too large. Please pick a file under 5MB.');
+  
   const reader = new FileReader();
   reader.onload = function(e) {
     const img = new Image();
     img.onload = function() {
-      const SIZE = 128;
       const canvas = document.createElement('canvas');
-      canvas.width = SIZE; canvas.height = SIZE;
+      canvas.width = maxSize; canvas.height = maxSize;
       const ctx = canvas.getContext('2d');
       const minDim = Math.min(img.width, img.height);
-      ctx.drawImage(img, (img.width - minDim)/2, (img.height - minDim)/2, minDim, minDim, 0, 0, SIZE, SIZE);
+      ctx.drawImage(img, (img.width - minDim)/2, (img.height - minDim)/2, minDim, minDim, 0, 0, maxSize, maxSize);
       let dataUrl = canvas.toDataURL('image/png');
-      if (dataUrl.length > 40000) dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-      currentLogo = dataUrl;
-      updateLogoUI();
+      if (dataUrl.length > 30000) dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      callback(dataUrl);
     };
     img.onerror = function() { alert('Could not read that image.'); };
     img.src = e.target.result;
@@ -689,23 +728,7 @@ function handleLogoUpload(input) {
   reader.readAsDataURL(file);
   input.value = '';
 }
-function updateLogoUI() {
-  const preview = $("#logo-preview");
-  const placeholder = $("#logo-placeholder");
-  const clearBtn = $("#logo-clear-btn");
-  if (!preview) return;
-  if (isImageLogo(currentLogo)) {
-    preview.src = currentLogo; preview.style.display = 'block';
-    placeholder.style.display = 'none';
-    clearBtn.style.display = 'inline-block';
-  } else {
-    preview.style.display = 'none'; preview.removeAttribute('src');
-    placeholder.textContent = currentLogo || '🎯';
-    placeholder.style.display = 'block';
-    clearBtn.style.display = 'none';
-  }
-  updateTeamPreview();
-}
+
 function pickColor(hex) { const inp = $("#team-color-input"); if (inp) { inp.value = hex; updateTeamPreview(); } }
 function contrastColor(hex) {
   if (!hex || !hex.startsWith('#')) return '#fff';
@@ -715,13 +738,18 @@ function contrastColor(hex) {
   const r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
   return ((0.299*r + 0.587*g + 0.114*b) / 255) > 0.55 ? '#111' : '#fff';
 }
+
 function teamObj(id) { return db.teams.find(t => t.id === id); }
 function teamName(id) { const t = teamObj(id); return t ? t.name : "—"; }
 function teamColor(id) { return teamObj(id)?.color || "#f5a623"; }
 function teamLogo(id) { return teamObj(id)?.logo || "🎯"; }
+function playerObj(id) { return db.players.find(p => p.id === id); }
+function playerName(id) { const p = playerObj(id); return p ? p.name : "Unknown"; }
+
 function escapeHtml(str) {
   return String(str == null ? '' : str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+
 function teamChipHtml(name, color, logo, compact) {
   const textColor = contrastColor(color);
   const isImg = isImageLogo(logo);
@@ -739,6 +767,13 @@ function teamDisplayText(id) {
   const logo = t.logo || "🎯";
   return `${isImageLogo(logo) ? "🖼️" : logo} ${t.name}`;
 }
+function playerDisplay(id, sizeClass = "") {
+  const p = playerObj(id);
+  if (!p) return "Unknown";
+  const img = p.avatar ? `<img src="${p.avatar}" class="player-avatar ${sizeClass}" alt="" />` : `<img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%236b7482'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>" class="player-avatar ${sizeClass}" alt="" />`;
+  return `<span style="display:inline-flex; align-items:center;">${img} ${escapeHtml(p.name)}</span>`;
+}
+
 function updateTeamPreview() {
   const wrap = $("#team-preview");
   if (!wrap) return;
@@ -749,7 +784,7 @@ function updateTeamPreview() {
 }
 
 /* ============================================================
-   NAV
+   NAVIGATION
    ============================================================ */
 function showPage(id) {
   $$(".page").forEach(p => p.classList.remove("active"));
@@ -766,26 +801,103 @@ function switchPerfTab(tab, evt) {
 }
 
 /* ============================================================
-   FORMS
+   FORMS (ADD / EDIT / DELETE)
    ============================================================ */
 $("#form-player").onsubmit = e => {
   e.preventDefault();
   if (!currentUser) return alert("Admin only!");
   const f = e.target;
-  db.players.push({ id: uid(), name: f.name.value.trim(), pubgId: f.pubgId.value.trim() });
-  f.reset(); save();
+  
+  if (editingPlayerId) {
+    const p = db.players.find(x => x.id === editingPlayerId);
+    if (p) {
+      p.name = f.name.value.trim();
+      p.pubgId = f.pubgId.value.trim();
+      if (currentPlayerAvatar) p.avatar = currentPlayerAvatar; // preserve if no new image
+    }
+    cancelPlayerEdit();
+  } else {
+    db.players.push({ id: uid(), name: f.name.value.trim(), pubgId: f.pubgId.value.trim(), avatar: currentPlayerAvatar });
+    f.reset(); currentPlayerAvatar = ""; updatePlayerAvatarUI();
+  }
+  save();
 };
+
 $("#form-team").onsubmit = e => {
   e.preventDefault();
   if (!currentUser) return alert("Admin only!");
   const f = e.target;
   if(!f.captainId.value) return alert("Please select a captain first.");
-  db.teams.push({
-    id: uid(), name: f.name.value.trim(), tag: f.tag.value.trim().toUpperCase(),
-    captainId: f.captainId.value, logo: currentLogo || "🎯", color: f.color.value || "#f5a623"
-  });
-  f.reset(); currentLogo = "🎯"; updateLogoUI(); pickColor("#f5a623"); save();
+  
+  if (editingTeamId) {
+    const t = db.teams.find(x => x.id === editingTeamId);
+    if (t) {
+      t.name = f.name.value.trim();
+      t.tag = f.tag.value.trim().toUpperCase();
+      t.captainId = f.captainId.value;
+      t.color = f.color.value || "#f5a623";
+      if (currentLogo) t.logo = currentLogo;
+    }
+    cancelTeamEdit();
+  } else {
+    db.teams.push({
+      id: uid(), name: f.name.value.trim(), tag: f.tag.value.trim().toUpperCase(),
+      captainId: f.captainId.value, logo: currentLogo || "🎯", color: f.color.value || "#f5a623"
+    });
+    f.reset(); currentLogo = "🎯"; updateLogoUI(); pickColor("#f5a623");
+  }
+  save();
 };
+
+function editPlayer(id) {
+  const p = playerObj(id);
+  if (!p) return;
+  editingPlayerId = id;
+  const form = $("#form-player");
+  form.name.value = p.name;
+  form.pubgId.value = p.pubgId || "";
+  currentPlayerAvatar = p.avatar || "";
+  updatePlayerAvatarUI();
+  $("#btn-save-player").textContent = "Update Player";
+  $("#btn-cancel-player").style.display = "inline-block";
+  form.scrollIntoView({ behavior: 'smooth' });
+}
+
+function cancelPlayerEdit() {
+  editingPlayerId = null;
+  $("#form-player").reset();
+  currentPlayerAvatar = "";
+  updatePlayerAvatarUI();
+  $("#btn-save-player").textContent = "Add Player";
+  $("#btn-cancel-player").style.display = "none";
+}
+
+function editTeam(id) {
+  const t = teamObj(id);
+  if (!t) return;
+  editingTeamId = id;
+  const form = $("#form-team");
+  form.name.value = t.name;
+  form.tag.value = t.tag || "";
+  form.captainId.value = t.captainId || "";
+  form.color.value = t.color || "#f5a623";
+  currentLogo = t.logo || "🎯";
+  updateLogoUI();
+  $("#btn-save-team").textContent = "Update Team";
+  $("#btn-cancel-team").style.display = "inline-block";
+  form.scrollIntoView({ behavior: 'smooth' });
+}
+
+function cancelTeamEdit() {
+  editingTeamId = null;
+  $("#form-team").reset();
+  currentLogo = "🎯";
+  updateLogoUI();
+  pickColor("#f5a623");
+  $("#btn-save-team").textContent = "Add Team";
+  $("#btn-cancel-team").style.display = "none";
+}
+
 function remove(type, id) {
   if (!currentUser) return alert("Admin only!");
   if (!confirm("Delete this item?")) return;
@@ -793,9 +905,12 @@ function remove(type, id) {
   if (type === "players") db.teams = db.teams.map(t => t.captainId === id ? { ...t, captainId: "" } : t);
   save();
 }
+
 window.remove = remove; window.pickLogo = pickLogo; window.pickColor = pickColor;
 window.clearLogoImage = clearLogoImage; window.handleLogoUpload = handleLogoUpload;
-window.updateTeamPreview = updateTeamPreview; window.handleAuthClick = handleAuthClick;
+window.handlePlayerAvatarUpload = handlePlayerAvatarUpload; window.updateTeamPreview = updateTeamPreview;
+window.handleAuthClick = handleAuthClick; window.editPlayer = editPlayer; window.editTeam = editTeam;
+window.cancelPlayerEdit = cancelPlayerEdit; window.cancelTeamEdit = cancelTeamEdit;
 
 /* ============================================================
    TOURNAMENT FORM
@@ -1130,7 +1245,6 @@ function checkAndAdvanceTeams(t) {
 /* ============================================================
    HELPERS
    ============================================================ */
-const playerName = id => db.players.find(p => p.id === id)?.name || "Unknown";
 const statusBadge = s => `<span class="badge ${s}">${s}</span>`;
 const FORMAT_LABEL = { br: "Battle Royale", tvt: "Team vs Team", rr_single: "Single Round Robin", rr_double: "Double Round Robin", knockout: "Knockout", group_knockout: "Group + Knockout", league_knockout: "League + Knockout" };
 
@@ -1168,25 +1282,37 @@ function renderTournaments() {
       </div>
     </div>`).join("") : `<div class="empty">No tournaments yet. Create one!</div>`;
 }
+
 function renderTeams() {
   $("#list-teams").innerHTML = db.teams.length ? `<table>
-    <tr><th>Team</th><th>Tag</th><th>Captain</th><th>Logo</th><th>Color</th><th class="admin-only"></th></tr>
+    <tr><th>Team</th><th>Tag</th><th>Captain</th><th>Logo</th><th>Color</th><th class="admin-only">Actions</th></tr>
     ${db.teams.map(t => `<tr>
       <td>${teamDisplay(t.id)}</td>
       <td>${escapeHtml(t.tag) || "—"}</td>
       <td>${t.captainId ? escapeHtml(playerName(t.captainId)) : "—"}</td>
       <td>${isImageLogo(t.logo) ? `<img src="${t.logo}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;vertical-align:middle;border:1px solid #2a3340;" />` : `<span style="font-size:22px;">${t.logo || '🎯'}</span>`}</td>
       <td><span style="display:inline-block;width:24px;height:24px;border-radius:50%;background:${t.color || '#f5a623'};border:2px solid #222a36;vertical-align:middle;"></span></td>
-      <td class="admin-only"><button class="del" onclick="event.stopPropagation(); remove('teams','${t.id}')">✕</button></td>
+      <td class="admin-only" style="white-space:nowrap;">
+        <button class="edit-btn" onclick="editTeam('${t.id}')" title="Edit">✏️</button>
+        <button class="del" onclick="remove('teams','${t.id}')" title="Delete">✕</button>
+      </td>
     </tr>`).join("")}
   </table>` : `<div class="empty">No teams yet.</div>`;
   $("#captain-select").innerHTML = `<option value="">— Select Captain —</option>` + db.players.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
   updateLogoUI();
 }
+
 function renderPlayers() {
   $("#list-players").innerHTML = db.players.length ? `<table>
-    <tr><th>Player</th><th>PUBG ID</th><th class="admin-only"></th></tr>
-    ${db.players.map(p => `<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.pubgId) || "—"}</td><td class="admin-only"><button class="del" onclick="remove('players','${p.id}')">✕</button></td></tr>`).join("")}
+    <tr><th>Player</th><th>PUBG ID</th><th class="admin-only">Actions</th></tr>
+    ${db.players.map(p => `<tr>
+      <td>${playerDisplay(p.id)}</td>
+      <td>${escapeHtml(p.pubgId) || "—"}</td>
+      <td class="admin-only" style="white-space:nowrap;">
+        <button class="edit-btn" onclick="editPlayer('${p.id}')" title="Edit">✏️</button>
+        <button class="del" onclick="remove('players','${p.id}')" title="Delete">✕</button>
+      </td>
+    </tr>`).join("")}
   </table>` : `<div class="empty">No players yet.</div>`;
 }
 
@@ -1271,7 +1397,7 @@ function renderPerformance() {
   const playerRows = stats.playerStats.map((p, i) => {
     const tn = Array.from(p.teams).map(tid => teamName(tid)).join(", ");
     return `<tr>
-      <td>${i+1}</td><td><strong>${escapeHtml(p.name)}</strong></td><td>${escapeHtml(tn) || "—"}</td><td>${p.played}</td>
+      <td>${i+1}</td><td>${playerDisplay(p.id)}</td><td>${escapeHtml(tn) || "—"}</td><td>${p.played}</td>
       <td>🏆 ${p.champions}</td><td>🥈 ${p.runnerUps}</td>
       <td>${p.mvps > 0 ? `<span class="mvp-badge">${p.mvps} MVP</span>` : "0"}</td><td>${p.kills}</td>
     </tr>`;
@@ -1411,7 +1537,7 @@ function renderSeasonRecordsSection() {
         <div class="season-team-squad">
           ${players.length > 0 ? players.map(p => {
             const isCap = team.captainId === p.id;
-            return `• ${escapeHtml(p.name)}${isCap ? ' <span style="background:#f5a623;color:#000;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:bold;">C</span>' : ''}${p.pubgId ? ` <span style="color:#6b7482;">(${escapeHtml(p.pubgId)})</span>` : ''}`;
+            return `• ${playerDisplay(p.id, 'sm')}${isCap ? ' <span style="background:#f5a623;color:#000;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:bold;">C</span>' : ''}${p.pubgId ? ` <span style="color:#6b7482;">(${escapeHtml(p.pubgId)})</span>` : ''}`;
           }).join('<br/>') : '<em style="color:#6b7482;">No squad set</em>'}
         </div>
       </details>`;
@@ -1506,7 +1632,7 @@ function renderHall() {
         ${mvpPlayers.length > 0 ? mvpPlayers.slice(0, 10).map((p, i) => {
           const medal = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
           return `<div class="leader-item"><div class="rank-num ${medal}">${i+1}</div>
-            <div class="info"><div class="name">${escapeHtml(p.name)}</div>
+            <div class="info"><div class="name">${playerDisplay(p.id, 'sm')}</div>
             <div class="sub">${p.champions > 0 ? `🏆 ${p.champions} title(s)` : '—'} · ${p.kills} kills</div></div>
             <div class="value">${p.mvps} MVP</div></div>`;
         }).join('') : '<div class="empty" style="padding:15px;">No MVPs yet.</div>'}</div>
@@ -1514,7 +1640,7 @@ function renderHall() {
         ${killerPlayers.length > 0 ? killerPlayers.map((p, i) => {
           const medal = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
           return `<div class="leader-item"><div class="rank-num ${medal}">${i+1}</div>
-            <div class="info"><div class="name">${escapeHtml(p.name)}</div>
+            <div class="info"><div class="name">${playerDisplay(p.id, 'sm')}</div>
             <div class="sub">${Array.from(p.teams).map(teamName).join(', ') || '—'}</div></div>
             <div class="value">${p.kills}</div></div>`;
         }).join('') : '<div class="empty" style="padding:15px;">No kills recorded yet.</div>'}</div>
@@ -1646,8 +1772,8 @@ function renderWOWCard(t, m) {
     const aP = m.playerStats.filter(p => p.teamId === m.teamA);
     const bP = m.playerStats.filter(p => p.teamId === m.teamB);
     playerHTML = `<div class="wow-players">
-      <div>${aP.map(p => `<div class="wow-player-row"><span>${escapeHtml(p.name || playerName(p.playerId))}</span><span class="kills">${p.kills}</span></div>`).join("")}</div>
-      <div>${bP.map(p => `<div class="wow-player-row"><span>${escapeHtml(p.name || playerName(p.playerId))}</span><span class="kills">${p.kills}</span></div>`).join("")}</div>
+      <div>${aP.map(p => `<div class="wow-player-row"><span>${playerDisplay(p.playerId, 'sm')}</span><span class="kills">${p.kills}</span></div>`).join("")}</div>
+      <div>${bP.map(p => `<div class="wow-player-row"><span>${playerDisplay(p.playerId, 'sm')}</span><span class="kills">${p.kills}</span></div>`).join("")}</div>
     </div>`;
   } else playerHTML = `<p class="small" style="text-align:center; color:#666; padding:10px 0;">${m.teamA && m.teamB ? 'No player stats added yet.' : 'Waiting for teams...'}</p>`;
   const matchTitle = m.name ? m.name : (m.matchNo ? 'Match ' + m.matchNo : 'Round ' + m.round);
@@ -2005,9 +2131,9 @@ function openWOWMatch(tid, mid) {
     </div>
     <div class="wow-modal-players">
       <div><h4 style="margin-bottom:10px; font-size:14px;">${teamChipHtml(teamName(m.teamA), teamColor(m.teamA), teamLogo(m.teamA), true)}</h4>
-        ${aPlayers.map(p => `<div class="wow-player-input-group"><span>${escapeHtml(p.name)}</span><input type="number" min="0" class="wow-kills" data-player="${p.id}" data-name="${escapeHtml(p.name)}" data-team="${m.teamA}" value="${getKills(p.id)}" /></div>`).join("")}</div>
+        ${aPlayers.map(p => `<div class="wow-player-input-group"><span>${playerDisplay(p.id)}</span><input type="number" min="0" class="wow-kills" data-player="${p.id}" data-name="${escapeHtml(p.name)}" data-team="${m.teamA}" value="${getKills(p.id)}" /></div>`).join("")}</div>
       <div><h4 style="margin-bottom:10px; font-size:14px;">${teamChipHtml(teamName(m.teamB), teamColor(m.teamB), teamLogo(m.teamB), true)}</h4>
-        ${bPlayers.map(p => `<div class="wow-player-input-group"><span>${escapeHtml(p.name)}</span><input type="number" min="0" class="wow-kills" data-player="${p.id}" data-name="${escapeHtml(p.name)}" data-team="${m.teamB}" value="${getKills(p.id)}" /></div>`).join("")}</div>
+        ${bPlayers.map(p => `<div class="wow-player-input-group"><span>${playerDisplay(p.id)}</span><input type="number" min="0" class="wow-kills" data-player="${p.id}" data-name="${escapeHtml(p.name)}" data-team="${m.teamB}" value="${getKills(p.id)}" /></div>`).join("")}</div>
     </div>`;
   $("#modal-save").onclick = () => {
     const scoreA = Math.max(0, parseInt($("#wow-scoreA").value) || 0);
@@ -2198,7 +2324,7 @@ function renderKillRankings(t) {
     <div class="rank-box"><h4>Top Players (Kills)</h4>
       <div class="table-wrap" style="margin-bottom:0;"><table class="compact-table">
         <tr><th>#</th><th>Player</th><th>Team</th><th>Kills</th></tr>
-        ${playerKills.length > 0 ? playerKills.map((s, i) => `<tr><td>${i+1}</td><td>${escapeHtml(s.name)}</td><td>${teamDisplay(s.teamId, {compact:true})}</td><td><strong style="color:#f5a623">${s.kills}</strong></td></tr>`).join("") : `<tr><td colspan="4" class="empty" style="padding:15px;">No player kills recorded.</td></tr>`}
+        ${playerKills.length > 0 ? playerKills.map((s, i) => `<tr><td>${i+1}</td><td>${playerDisplay(s.playerId, 'sm')}</td><td>${teamDisplay(s.teamId, {compact:true})}</td><td><strong style="color:#f5a623">${s.kills}</strong></td></tr>`).join("") : `<tr><td colspan="4" class="empty" style="padding:15px;">No player kills recorded.</td></tr>`}
       </table></div>
     </div>
   </div>`;
@@ -2220,7 +2346,7 @@ function renderTeamSquad(t) {
       <h4 style="color:${color};">${team ? teamChipHtml(team.name, color, team.logo, true) : 'Unknown Team'}</h4>
       <ul>${players.length > 0 ? players.map(p => {
         const isCap = team && team.captainId === p.id;
-        return `<li><div><span style="color:#e6e6e6; font-size:13px;">${escapeHtml(p.name)}</span>${isCap ? '<span class="captain-badge">C</span>' : ''}</div><span>${escapeHtml(p.pubgId || '')}</span></li>`;
+        return `<li><div style="display:flex; align-items:center;">${playerDisplay(p.id, 'sm')}${isCap ? '<span class="captain-badge" style="margin-left:6px;">C</span>' : ''}</div><span>${escapeHtml(p.pubgId || '')}</span></li>`;
       }).join("") : '<li class="small" style="color:#6b7482;">No players added yet.</li>'}</ul>
     </div>`;
   });
@@ -2240,8 +2366,9 @@ function renderAll() {
   renderHall();
   if (currentTournamentId) renderTournamentDetail();
   updateLogoUI();
+  updatePlayerAvatarUI();
 }
 renderAll();
 </script>
 </body>
-</html>
+ </html>
