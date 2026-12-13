@@ -522,7 +522,7 @@
    FIREBASE CONFIG & INIT
    ============================================================ */
 const firebaseConfig = {
-  apiKey: "AIzaSyAKyCmfgSb9tbtoob-_MiBwmmkeme0mFgY",
+  apiKey: "AIzaSyAKyCmgfSb9tbtoob-_MiBwmmkeme0mFgY",
   authDomain: "pubg-44c65.firebaseapp.com",
   projectId: "pubg-44c65",
   storageBucket: "pubg-44c65.firebasestorage.app",
@@ -654,17 +654,11 @@ function loadData() {
 
 function save() {
   if (!currentUser) return alert("You are in View Only mode. Please login as Admin to save changes.");
-  
   firestore.collection("pubg_data").doc("main").set(db)
-    .then(() => {
-      localStorage.setItem("pubg_db_v3", JSON.stringify(db));
-      // সেভ সফল হলে এই মেসেজটি আসবে
-      // alert("✅ Data Saved to Cloud Successfully!"); 
-    })
+    .then(() => localStorage.setItem("pubg_db_v3", JSON.stringify(db)))
     .catch(e => {
       console.error("Save error:", e);
-      // সেভ ব্যর্থ হলে এই মেসেজটি আসবে
-      alert("❌ Error saving data: " + e.message);
+      alert("Error saving data: " + e.message);
     });
 }
 
@@ -771,9 +765,12 @@ function teamDisplayText(id) {
   const logo = t.logo || "🎯";
   return `${isImageLogo(logo) ? "🖼️" : logo} ${t.name}`;
 }
-function playerDisplay(id, sizeClass = "") {
+
+function playerDisplay(id, sizeClass = "", fallbackName = "Unknown") {
   const p = playerObj(id);
-  if (!p) return "Unknown";
+  if (!p) {
+    return `<span style="display:inline-flex; align-items:center;"><span class="player-avatar ${sizeClass}" style="display:inline-flex; justify-content:center; align-items:center; font-size:${sizeClass==='sm'?'10px':'14px'};">👤</span> ${escapeHtml(fallbackName)}</span>`;
+  }
   const img = p.avatar ? `<img src="${p.avatar}" class="player-avatar ${sizeClass}" alt="" />` : `<img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%236b7482'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>" class="player-avatar ${sizeClass}" alt="" />`;
   return `<span style="display:inline-flex; align-items:center;">${img} ${escapeHtml(p.name)}</span>`;
 }
@@ -1776,8 +1773,8 @@ function renderWOWCard(t, m) {
     const aP = m.playerStats.filter(p => p.teamId === m.teamA);
     const bP = m.playerStats.filter(p => p.teamId === m.teamB);
     playerHTML = `<div class="wow-players">
-      <div>${aP.map(p => `<div class="wow-player-row"><span>${playerDisplay(p.playerId, 'sm')}</span><span class="kills">${p.kills}</span></div>`).join("")}</div>
-      <div>${bP.map(p => `<div class="wow-player-row"><span>${playerDisplay(p.playerId, 'sm')}</span><span class="kills">${p.kills}</span></div>`).join("")}</div>
+      <div>${aP.map(p => `<div class="wow-player-row"><span>${playerDisplay(p.playerId, 'sm', p.name)}</span><span class="kills">${p.kills}</span></div>`).join("")}</div>
+      <div>${bP.map(p => `<div class="wow-player-row"><span>${playerDisplay(p.playerId, 'sm', p.name)}</span><span class="kills">${p.kills}</span></div>`).join("")}</div>
     </div>`;
   } else playerHTML = `<p class="small" style="text-align:center; color:#666; padding:10px 0;">${m.teamA && m.teamB ? 'No player stats added yet.' : 'Waiting for teams...'}</p>`;
   const matchTitle = m.name ? m.name : (m.matchNo ? 'Match ' + m.matchNo : 'Round ' + m.round);
@@ -2311,7 +2308,7 @@ function renderKillRankings(t) {
     if (t.format === 'br' && m.results) m.results.forEach(r => { if (tKills[r.teamId] !== undefined) tKills[r.teamId] += (r.kills || 0); });
     if (m.playerStats) m.playerStats.forEach(p => {
       const key = p.playerId || p.name;
-      if (!pKills[key]) pKills[key] = { name: p.name || playerName(p.playerId), teamId: p.teamId, kills: 0 };
+      if (!pKills[key]) pKills[key] = { playerId: p.playerId, name: p.name || playerName(p.playerId), teamId: p.teamId, kills: 0 };
       pKills[key].kills += p.kills;
       if (t.format !== 'br' && tKills[p.teamId] !== undefined) tKills[p.teamId] += p.kills;
     });
@@ -2328,7 +2325,7 @@ function renderKillRankings(t) {
     <div class="rank-box"><h4>Top Players (Kills)</h4>
       <div class="table-wrap" style="margin-bottom:0;"><table class="compact-table">
         <tr><th>#</th><th>Player</th><th>Team</th><th>Kills</th></tr>
-        ${playerKills.length > 0 ? playerKills.map((s, i) => `<tr><td>${i+1}</td><td>${playerDisplay(s.playerId, 'sm')}</td><td>${teamDisplay(s.teamId, {compact:true})}</td><td><strong style="color:#f5a623">${s.kills}</strong></td></tr>`).join("") : `<tr><td colspan="4" class="empty" style="padding:15px;">No player kills recorded.</td></tr>`}
+        ${playerKills.length > 0 ? playerKills.map((s, i) => `<tr><td>${i+1}</td><td>${playerDisplay(s.playerId, 'sm', s.name)}</td><td>${teamDisplay(s.teamId, {compact:true})}</td><td><strong style="color:#f5a623">${s.kills}</strong></td></tr>`).join("") : `<tr><td colspan="4" class="empty" style="padding:15px;">No player kills recorded.</td></tr>`}
       </table></div>
     </div>
   </div>`;
@@ -2375,4 +2372,4 @@ function renderAll() {
 renderAll();
 </script>
 </body>
-             </html>
+               </html>
