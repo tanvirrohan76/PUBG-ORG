@@ -814,6 +814,15 @@ body.is-admin .viewer-only{display:none}
     .match-team-logo { border-radius: 12px; }
     .wow-header .match-team-logo { width: 52px; height: 52px; flex-basis: 52px; border-radius: 13px; }
   }
+
+  /* ===== WOW: assists + damage ===== */
+  .wow-player-input-group { display: block; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,.07); }
+  .wow-pname { margin-bottom: 6px; }
+  .wow-stat-inputs { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 6px; }
+  .wow-stat-inputs label { font-size: 11px; color: #9aa0aa; display: block; }
+  .wow-stat-inputs input { width: 100% !important; padding: 6px !important; margin-top: 2px; text-align: center; box-sizing: border-box; }
+  .wow-player-row { flex-wrap: wrap; }
+  .wow-player-row .wow-sub { width: 100%; text-align: right; font-size: 11px; color: #8a8f98; padding-bottom: 2px; }
 </style>
 </head>
 <body>
@@ -2340,12 +2349,13 @@ function renderWOWCard(t, m) {
   const aChip = teamMatchLogo(m.teamA);
   const bChip = teamMatchLogo(m.teamB);
   let playerHTML = "";
+  const wowRowH = p => `<div class="wow-player-row"><span>${playerDisplay(p.playerId, 'sm', p.name)}</span><span class="kills">${p.kills}</span>${(p.assists || p.damage) ? `<span class="wow-sub">${p.assists || 0} Ast · ${p.damage || 0} Dmg</span>` : ''}</div>`;
   if (m.playerStats && m.playerStats.length > 0) {
     const aP = m.playerStats.filter(p => p.teamId === m.teamA);
     const bP = m.playerStats.filter(p => p.teamId === m.teamB);
     playerHTML = `<div class="wow-players">
-      <div>${aP.map(p => `<div class="wow-player-row"><span>${playerDisplay(p.playerId, 'sm', p.name)}</span><span class="kills">${p.kills}</span></div>`).join("")}</div>
-      <div>${bP.map(p => `<div class="wow-player-row"><span>${playerDisplay(p.playerId, 'sm', p.name)}</span><span class="kills">${p.kills}</span></div>`).join("")}</div>
+      <div>${aP.map(wowRowH).join("")}</div>
+      <div>${bP.map(wowRowH).join("")}</div>
     </div>`;
   } else playerHTML = `<p class="small" style="text-align:center; color:#666; padding:10px 0;">${m.teamA && m.teamB ? 'No player stats added yet.' : 'Waiting for teams...'}</p>`;
   const matchTitle = m.name ? m.name : (m.matchNo ? 'Match ' + m.matchNo : 'Round ' + m.round);
@@ -2691,7 +2701,11 @@ function openWOWMatch(tid, mid) {
   const aPlayers = aPids.map(pid => db.players.find(p => p.id === pid)).filter(Boolean);
   const bPlayers = bPids.map(pid => db.players.find(p => p.id === pid)).filter(Boolean);
   if (aPlayers.length === 0 || bPlayers.length === 0) return alert("No players found in the squad for this match.");
-  const getKills = (pid) => { const s = m.playerStats?.find(s => s.playerId === pid); return s ? s.kills : 0; };
+  const getStat = (pid, f) => { const s = m.playerStats?.find(s => s.playerId === pid); return s ? (s[f] || 0) : 0; };
+  const wowInputRow = (p, teamId) => `<div class="wow-player-input-group"><div class="wow-pname">${playerDisplay(p.id)}</div><div class="wow-stat-inputs">
+    <label>Kills<input type="number" min="0" class="wow-kills" data-player="${p.id}" data-name="${escapeHtml(p.name)}" data-team="${teamId}" value="${getStat(p.id,'kills')}" /></label>
+    <label>Assists<input type="number" min="0" class="wow-assists" value="${getStat(p.id,'assists')}" /></label>
+    <label>Damage<input type="number" min="0" class="wow-damage" value="${getStat(p.id,'damage')}" /></label></div></div>`;
   $("#modal-title").textContent = `${m.name ? m.name : (m.matchNo ? 'Match ' + m.matchNo : 'Round ' + m.round)} — WOW Mode`;
   $("#modal-body").innerHTML = `
     <div class="wow-modal-score-row">
@@ -2703,18 +2717,22 @@ function openWOWMatch(tid, mid) {
     </div>
     <div class="wow-modal-players">
       <div><h4 style="margin-bottom:10px; font-size:14px;">${teamChipHtml(teamName(m.teamA), teamColor(m.teamA), teamLogo(m.teamA), true)}</h4>
-        ${aPlayers.map(p => `<div class="wow-player-input-group"><span>${playerDisplay(p.id)}</span><input type="number" min="0" class="wow-kills" data-player="${p.id}" data-name="${escapeHtml(p.name)}" data-team="${m.teamA}" value="${getKills(p.id)}" /></div>`).join("")}</div>
+        ${aPlayers.map(p => wowInputRow(p, m.teamA)).join("")}</div>
       <div><h4 style="margin-bottom:10px; font-size:14px;">${teamChipHtml(teamName(m.teamB), teamColor(m.teamB), teamLogo(m.teamB), true)}</h4>
-        ${bPlayers.map(p => `<div class="wow-player-input-group"><span>${playerDisplay(p.id)}</span><input type="number" min="0" class="wow-kills" data-player="${p.id}" data-name="${escapeHtml(p.name)}" data-team="${m.teamB}" value="${getKills(p.id)}" /></div>`).join("")}</div>
+        ${bPlayers.map(p => wowInputRow(p, m.teamB)).join("")}</div>
     </div>`;
   $("#modal-save").onclick = () => {
     const scoreA = Math.max(0, parseInt($("#wow-scoreA").value) || 0);
     const scoreB = Math.max(0, parseInt($("#wow-scoreB").value) || 0);
     const playerStats = [];
-    $$(".wow-kills").forEach(input => { playerStats.push({
-      playerId: input.dataset.player, name: input.dataset.name, teamId: input.dataset.team,
-      kills: Math.max(0, parseInt(input.value) || 0)
-    }); });
+    $$(".wow-kills").forEach(input => {
+      const g = input.closest(".wow-player-input-group");
+      const num = sel => Math.max(0, Math.round(parseFloat(g.querySelector(sel).value)) || 0);
+      playerStats.push({
+        playerId: input.dataset.player, name: input.dataset.name, teamId: input.dataset.team,
+        kills: Math.max(0, parseInt(input.value) || 0), assists: num(".wow-assists"), damage: num(".wow-damage")
+      });
+    });
     m.scoreA = scoreA; m.scoreB = scoreB; m.playerStats = playerStats; m.status = "completed";
     if (scoreA > scoreB) m.winner = m.teamA;
     else if (scoreB > scoreA) m.winner = m.teamB;
@@ -2879,13 +2897,15 @@ function renderKillRankings(t) {
     if (t.format === 'br' && m.results) m.results.forEach(r => { if (tKills[r.teamId] !== undefined) tKills[r.teamId] += (r.kills || 0); });
     if (m.playerStats) m.playerStats.forEach(p => {
       const key = p.playerId || p.name;
-      if (!pKills[key]) pKills[key] = { playerId: p.playerId, name: p.name || playerName(p.playerId), teamId: p.teamId, kills: 0 };
+      if (!pKills[key]) pKills[key] = { playerId: p.playerId, name: p.name || playerName(p.playerId), teamId: p.teamId, kills: 0, assists: 0, damage: 0 };
       pKills[key].kills += p.kills;
+      pKills[key].assists += (p.assists || 0);
+      pKills[key].damage += (p.damage || 0);
       if (t.format !== 'br' && tKills[p.teamId] !== undefined) tKills[p.teamId] += p.kills;
     });
   });
   const teamKills = Object.keys(tKills).map(id => ({ teamId: id, kills: tKills[id] })).sort((a, b) => b.kills - a.kills);
-  const playerKills = Object.values(pKills).sort((a, b) => b.kills - a.kills);
+  const playerKills = Object.values(pKills).sort((a, b) => b.kills - a.kills || b.damage - a.damage || b.assists - a.assists);
   el.innerHTML = `<div class="rank-grid">
     <div class="rank-box"><h4>Top Teams (Kills)</h4>
       <div class="table-wrap" style="margin-bottom:0;"><table class="compact-table">
@@ -2895,8 +2915,8 @@ function renderKillRankings(t) {
     </div>
     <div class="rank-box"><h4>Top Players (Kills)</h4>
       <div class="table-wrap" style="margin-bottom:0;"><table class="compact-table">
-        <tr><th>#</th><th>Player</th><th>Team</th><th>Kills</th></tr>
-        ${playerKills.length > 0 ? playerKills.map((s, i) => `<tr><td>${i+1}</td><td>${playerDisplay(s.playerId, 'sm', s.name)}</td><td>${teamDisplay(s.teamId, {compact:true})}</td><td><strong style="color:#f5a623">${s.kills}</strong></td></tr>`).join("") : `<tr><td colspan="4" class="empty" style="padding:15px;">No player kills recorded.</td></tr>`}
+        <tr><th>#</th><th>Player</th><th>Team</th><th>Kills</th><th>Ast</th><th>Dmg</th></tr>
+        ${playerKills.length > 0 ? playerKills.map((s, i) => `<tr><td>${i+1}</td><td>${playerDisplay(s.playerId, 'sm', s.name)}</td><td>${teamDisplay(s.teamId, {compact:true})}</td><td><strong style="color:#f5a623">${s.kills}</strong></td><td>${s.assists}</td><td>${s.damage}</td></tr>`).join("") : `<tr><td colspan="6" class="empty" style="padding:15px;">No player kills recorded.</td></tr>`}
       </table></div>
     </div>
   </div>`;
