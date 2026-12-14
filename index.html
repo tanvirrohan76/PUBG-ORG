@@ -2030,6 +2030,21 @@ function seasonTeamStats(t) {
   } catch (e) {}
   return [];
 }
+// Total rounds won / lost across the season = the "+/-" column (score for - score against)
+function seasonRoundTotals(t) {
+  const pf = {}, pa = {};
+  if (t.format === 'br') return { pf, pa };
+  const ko = ['group_knockout', 'league_knockout'].includes(t.format);
+  const stage = t.format === 'group_knockout' ? 'group' : 'league';
+  (t.matches || []).forEach(m => {
+    if (!m.teamA || !m.teamB) return;
+    if (ko && m.stage !== stage) return;
+    const a = +m.scoreA || 0, b = +m.scoreB || 0;
+    pf[m.teamA] = (pf[m.teamA] || 0) + a; pa[m.teamA] = (pa[m.teamA] || 0) + b;
+    pf[m.teamB] = (pf[m.teamB] || 0) + b; pa[m.teamB] = (pa[m.teamB] || 0) + a;
+  });
+  return { pf, pa };
+}
 function seasonSingleMatchTeam(t) {
   const win = {}, loss = {};
   (t.matches || []).forEach(m => {
@@ -2063,10 +2078,10 @@ function autoComputeSeasonDetails(t) {
       auto.tableTopper = teamName(stats[0].teamId);
       auto.tableBottom = teamName(stats[stats.length - 1].teamId);
       if (!auto.runnersUp && stats.length >= 2) auto.runnersUp = teamName(stats[1].teamId);
-      const maxW = Math.max(...stats.map(s => (s.W ?? s.wins) || 0));
-      const maxL = Math.max(...stats.map(s => s.L || 0));
-      if (maxW > 0) { const t2 = stats.filter(s => ((s.W ?? s.wins) || 0) === maxW); auto.mostRoundWinTotal = t2.map(s => teamName(s.teamId)).join(', ') + ` (${maxW})`; }
-      if (maxL > 0) { const t2 = stats.filter(s => s.L === maxL); auto.mostRoundLossTotal = t2.map(s => teamName(s.teamId)).join(', ') + ` (${maxL})`; }
+      if (t.format === 'br') {
+        const maxW = Math.max(...stats.map(s => s.wins || 0));
+        if (maxW > 0) { const t2 = stats.filter(s => (s.wins || 0) === maxW); auto.mostRoundWinTotal = t2.map(s => teamName(s.teamId)).join(', ') + ` (${maxW})`; }
+      }
     }
   } catch(e) {}
   if (['knockout','group_knockout','league_knockout'].includes(t.format)) {
@@ -2087,6 +2102,8 @@ function autoComputeSeasonDetails(t) {
     (m.results || []).forEach(r => { if ((r.kills || 0) > hi.k) hi = { k: r.kills, n: teamName(r.teamId) }; });
   });
   if (hi.k > 0) auto.highestKillsSingle = `${hi.n} (${hi.k})`;
+  const rt = seasonRoundTotals(t);
+  if (t.format !== 'br') { auto.mostRoundWinTotal = seasonTeamCountOptions(rt.pf).auto; auto.mostRoundLossTotal = seasonTeamCountOptions(rt.pa).auto; }
   const sm = seasonSingleMatchTeam(t);
   auto.mostRoundWinSingle = seasonTeamCountOptions(sm.win).auto;
   auto.mostRoundLossSingle = seasonTeamCountOptions(sm.loss).auto;
@@ -2118,7 +2135,8 @@ function openEditSeasonDetailsModal(tid) {
   const teamNames = t.teamIds.map(id => teamName(id));
   const stats = seasonTeamStats(t);
   const winMap = {}, lossMap = {};
-  stats.forEach(r => { winMap[r.teamId] = (r.W ?? r.wins) || 0; lossMap[r.teamId] = r.L || 0; });
+  if (t.format === 'br') stats.forEach(r => { winMap[r.teamId] = r.wins || 0; });
+  else { const rt = seasonRoundTotals(t); Object.assign(winMap, rt.pf); Object.assign(lossMap, rt.pa); }
   const sm = seasonSingleMatchTeam(t);
   const winTot = seasonTeamCountOptions(winMap).options, lossTot = seasonTeamCountOptions(lossMap).options;
   const winSingle = seasonTeamCountOptions(sm.win).options, lossSingle = seasonTeamCountOptions(sm.loss).options;
