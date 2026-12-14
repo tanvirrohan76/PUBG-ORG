@@ -227,7 +227,32 @@
 
   /* Ensure login modal inputs are always editable */
   #login-modal input { pointer-events: auto !important; opacity: 1 !important; }
+/* === NEW: Grouped Tournaments & Accordion === */
+.tourn-group-card { background: #161a22; border: 1px solid #222a36; border-radius: 12px; margin-bottom: 20px; overflow: hidden; }
+.tourn-group-header { background: #1b2130; padding: 14px 18px; font-size: 16px; font-weight: 700; color: #f5a623; border-bottom: 1px solid #222a36; }
+.tourn-season-list { display: flex; flex-direction: column; }
+.tourn-season-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; border-bottom: 1px solid #222a36; cursor: pointer; transition: background 0.15s; gap: 10px; flex-wrap: wrap; }
+.tourn-season-row:hover { background: #1f2530; }
+.tourn-season-row:last-child { border-bottom: 0; }
+.tsr-season { font-weight: 600; color: #fff; min-width: 90px; font-size: 15px; }
+.tsr-meta { font-size: 12px; color: #8a94a6; display: flex; gap: 8px; align-items: center; flex: 1; }
+.tsr-winner { font-size: 13px; color: #5ad47a; font-weight: 600; }
 
+.tourn-record-group { margin-bottom: 25px; }
+.trg-title { color: #fff; font-size: 16px; margin-bottom: 12px; padding-left: 10px; border-left: 4px solid #f5a623; }
+.season-accordion { background: #161a22; border: 1px solid #222a36; border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
+.season-accordion-header { padding: 14px 18px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: #1b2130; font-weight: 600; list-style: none; flex-wrap: wrap; gap: 10px; transition: background 0.15s; }
+.season-accordion-header::-webkit-details-marker { display: none; }
+.season-accordion-header:hover { background: #222a36; }
+.season-accordion[open] .season-accordion-header { border-bottom: 1px solid #222a36; color: #f5a623; }
+.sa-meta { font-size: 13px; color: #8a94a6; font-weight: 400; }
+.season-accordion-body { padding: 16px; }
+.season-accordion-body .season-detail-card { border: none; padding: 0; margin: 0; background: transparent; }
+@media (max-width: 768px) {
+  .tsr-season { min-width: 70px; font-size: 14px; }
+  .tourn-season-row { flex-direction: column; align-items: flex-start; gap: 5px; }
+  .season-accordion-header { flex-direction: column; align-items: flex-start; }
+}
   @media (max-width: 768px) {
     body { flex-direction: column; }
     aside { width: 100%; height: auto; position: static; display: flex; flex-wrap: wrap; gap: 4px; padding: 10px; border-bottom: 1px solid #222a36; }
@@ -298,6 +323,85 @@
     .season-detail-grid { grid-template-columns: 1fr; gap: 10px; }
     .sd-field-group { grid-template-columns: 1fr; }
   }
+/* ===== UI UPGRADE ===== */
+:root{--acc:#f5a623;--line:#222a36}
+body{background:radial-gradient(1100px 500px at 85% -10%,#1e2638 0,transparent 60%),#0b0d12}
+aside{background:linear-gradient(180deg,#171c26,#11151c);border-right:1px solid var(--line)}
+aside h1{font-size:19px;letter-spacing:.4px}
+.nav-btn{display:flex;align-items:center;gap:10px;transition:all .15s}
+.nav-btn .ni{font-size:16px}
+.nav-btn.active{box-shadow:0 4px 16px rgba(245,166,35,.35)}
+main{animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.btn{transition:all .15s}.btn:active{transform:scale(.97)}
+.stat,.tourn-card,.fame-card,.squad-card,.record-card{transition:transform .18s,border-color .18s,box-shadow .18s}
+.stat:hover,.tourn-card:hover,.fame-card:hover,.squad-card:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.stat{position:relative;overflow:hidden;background:linear-gradient(160deg,#1b2130,#141923)}
+.stat::after{content:'';position:absolute;right:-18px;bottom:-18px;width:70px;height:70px;border-radius:50%;background:rgba(245,166,35,.09)}
+tr:hover td{background:#1b2130}
+#standings-section tr:nth-child(2) td:first-child{box-shadow:inset 4px 0 #ffd700;font-weight:700;color:#ffd700}
+#standings-section tr:nth-child(3) td:first-child{box-shadow:inset 4px 0 #c0c0c0;font-weight:700}
+#standings-section tr:nth-child(4) td:first-child{box-shadow:inset 4px 0 #cd7f32;font-weight:700}
+.tourn-card.live{border-color:#ffb833;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,184,51,.35)}50%{box-shadow:0 0 0 6px rgba(255,184,51,0)}}
+body.is-admin .viewer-only{display:none}
+#tourn-filter input,#tourn-filter select{pointer-events:auto!important;opacity:1!important}
+#toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);background:#1b2130;border:1px solid var(--acc);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:all .25s;z-index:300;font-size:14px}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#2a3340;border-radius:8px}
+@media(max-width:768px){
+ aside{position:fixed!important;bottom:0;top:auto;left:0;right:0;z-index:50;flex-direction:row!important;flex-wrap:nowrap!important;gap:2px!important;padding:6px 4px calc(6px + env(safe-area-inset-bottom))!important;border:0;border-top:1px solid var(--line);background:#11151c}
+ aside h1{display:none}
+ .nav-btn{flex:1 1 0!important;flex-direction:column;gap:2px;font-size:10px!important;padding:6px 2px!important}
+ .nav-btn .ni{font-size:19px}
+ .auth-status{position:fixed;top:8px;right:8px;width:auto!important;margin:0!important;padding:5px 10px;z-index:60;background:#11151cee}
+ main{padding:46px 12px 92px!important}
+}
+
+
+/* ===== TEAM CARDS ===== */
+#form-team{display:none}
+.tbar{flex-direction:row!important;align-items:center!important}
+.tbar .btn{width:auto!important}
+.team-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.team-card2{position:relative;background:#f8f9fb;border:2px solid var(--tc);border-radius:10px;overflow:hidden;transition:transform .18s,box-shadow .18s;color:#111}
+.team-card2:hover{transform:translateY(-3px);box-shadow:0 8px 22px rgba(0,0,0,.45)}
+.tc-cap{position:absolute;top:8px;left:8px;max-width:62%;display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:#333}
+.tc-cap b{background:#f5a623;color:#000;border-radius:4px;padding:0 5px;font-size:10px}
+.tc-cap span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tc-act{position:absolute;top:4px;right:4px;display:flex;gap:2px}
+.tc-act .edit-btn,.tc-act .del{margin:0;font-size:13px;background:rgba(0,0,0,.08);border-radius:6px;width:24px;height:24px}
+.tc-logo{height:112px;display:flex;align-items:center;justify-content:center;padding-top:22px}
+.tc-logo img{max-width:76px;max-height:76px;object-fit:contain;border-radius:10px}
+.tc-logo span{font-size:54px;line-height:1}
+.tc-name{text-align:center;font-weight:700;font-size:14px;padding:4px 8px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tc-tag{text-align:center;font-weight:800;font-size:22px;letter-spacing:1px;padding:7px 4px}
+
+
+/* ===== PLAYER CARDS ===== */
+#form-player{display:none}
+.player-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px}
+.pcard{position:relative;background:#f8f9fb;border:2px solid #f5a623;border-radius:10px;overflow:hidden;color:#111;transition:transform .18s,box-shadow .18s}
+.pcard:hover{transform:translateY(-3px);box-shadow:0 8px 22px rgba(0,0,0,.45)}
+.pc-c{position:absolute;top:5px;left:5px;background:#f5a623;color:#000;border-radius:4px;padding:0 5px;font-size:10px;font-weight:700}
+.pc-act{position:absolute;top:2px;right:2px;display:flex}
+.pc-act .edit-btn,.pc-act .del{margin:0;font-size:11px;width:20px;height:20px;background:rgba(0,0,0,.08);border-radius:5px;padding:0}
+.pc-av{display:flex;justify-content:center;padding:24px 0 6px}
+.pc-av img,.pc-ph{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #e2e5ea;background:#e9ecf1}
+.pc-ph{display:flex;align-items:center;justify-content:center;font-size:24px}
+.pc-name{text-align:center;font-weight:700;font-size:13px;padding:0 6px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc-id{text-align:center;font-weight:700;font-size:11px;padding:5px 2px;background:linear-gradient(180deg,rgba(255,255,255,.25),rgba(0,0,0,.12)),#f5a623;color:#10130f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:768px){
+ .player-grid{grid-template-columns:repeat(4,1fr);gap:7px}
+ .pcard{border-width:1.5px;border-radius:8px}
+ .pc-av{padding:18px 0 4px}
+ .pc-av img,.pc-ph{width:40px;height:40px;font-size:18px}
+ .pc-name{font-size:10px;padding:0 3px 4px}
+ .pc-id{font-size:9px;padding:4px 1px}
+ .pc-c{top:3px;left:3px;font-size:8px;padding:0 3px}
+ .pc-act .edit-btn,.pc-act .del{width:16px;height:16px;font-size:9px}
+}
+
 </style>
 </head>
 <body>
@@ -586,7 +690,7 @@ auth.onAuthStateChanged(user => {
 
 function handleAuthClick() {
   if (currentUser) {
-    auth.signOut().then(() => alert("Logged out successfully."));
+    auth.signOut().then(() => toast("Logged out"));
   } else {
     $("#login-email").value = "";
     $("#login-password").value = "";
@@ -655,7 +759,7 @@ function loadData() {
 function save() {
   if (!currentUser) return alert("You are in View Only mode. Please login as Admin to save changes.");
   firestore.collection("pubg_data").doc("main").set(db)
-    .then(() => localStorage.setItem("pubg_db_v3", JSON.stringify(db)))
+    .then(() => { localStorage.setItem("pubg_db_v3", JSON.stringify(db)); toast("✅ Saved"); })
     .catch(e => {
       console.error("Save error:", e);
       alert("Error saving data: " + e.message);
@@ -1520,48 +1624,74 @@ window.openEditSeasonDetailsModal = openEditSeasonDetailsModal;
 function renderSeasonRecordsSection() {
   const completed = db.tournaments.filter(t => t.status === "completed");
   if (completed.length === 0) return '';
+
   const row = (label, value) => `
     <div class="season-record-row">
       <span class="sr-label">${label}</span>
       <span class="sr-value ${value ? '' : 'empty'}">${value ? escapeHtml(value) : '—'}</span>
     </div>`;
-  let html = `<div class="hof-section"><h3>📅 Season-by-Season Records</h3>`;
+
+  // Group by tournament name
+  const grouped = {};
   completed.forEach(t => {
-    const d = getSeasonDetails(t);
-    const teamChips = t.teamIds.map(tid => {
-      const team = db.teams.find(x => x.id === tid);
-      if (!team) return '';
-      const squad = (t.teamSquads && t.teamSquads[tid]) || [];
-      const players = squad.map(pid => db.players.find(p => p.id === pid)).filter(Boolean);
-      return `<details class="season-team-detail">
-        <summary>${teamDisplay(tid, {compact:true})}</summary>
-        <div class="season-team-squad">
-          ${players.length > 0 ? players.map(p => {
-            const isCap = team.captainId === p.id;
-            return `• ${playerDisplay(p.id, 'sm')}${isCap ? ' <span style="background:#f5a623;color:#000;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:bold;">C</span>' : ''}${p.pubgId ? ` <span style="color:#6b7482;">(${escapeHtml(p.pubgId)})</span>` : ''}`;
-          }).join('<br/>') : '<em style="color:#6b7482;">No squad set</em>'}
-        </div>
-      </details>`;
-    }).join('');
-    html += `<div class="season-detail-card">
-      <div class="season-detail-header">
-        <div>
-          <div class="sd-title">${escapeHtml(t.name)}${t.season ? ' · ' + escapeHtml(t.season) : ''}</div>
-          <div class="sd-meta">${FORMAT_LABEL[t.format] || t.format}${t.mode === 'wow' ? ' · WOW' : ''} · ${t.date || '—'}${t.prize ? ' · ' + escapeHtml(t.prize) : ''}</div>
-        </div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="btn small admin-only" onclick="openEditSeasonDetailsModal('${t.id}')">✏️ Edit</button>
-          <button class="btn small ghost" onclick="openTournament('${t.id}')">Open →</button>
-        </div>
-      </div>
-      <div class="season-detail-grid">
-        <div><h5>🏆 Champions</h5>${row('Champion', d.champion)}${row('Runners Up', d.runnersUp)}</div>
-        <div><h5>📊 Team Records</h5>${row('Table Topper', d.tableTopper)}${row('Table Bottom', d.tableBottom)}${row('Most Round Win (Total)', d.mostRoundWinTotal)}${row('Most Round Win (Single)', d.mostRoundWinSingle)}${row('Most Round Loss (Total)', d.mostRoundLossTotal)}${row('Most Round Loss (Single)', d.mostRoundLossSingle)}</div>
-        <div><h5>🌟 Individual Records</h5>${row('MVP', d.mvp)}${row('Top Assaulter', d.topAssaulter)}${row('Best Supportive', d.bestSupportive)}${row('Best Anchor', d.bestAnchor)}${row('Lone Wolf', d.loneWolf)}${row('Highest Kills (Single)', d.highestKillsSingle)}${row('Lowest Kills (Single)', d.lowestKillsSingle)}</div>
-      </div>
-      <div class="season-teams-section"><h5>👥 Teams & Squads</h5><div class="season-teams-list">${teamChips || '<em style="color:#6b7482; font-size:12px;">No teams</em>'}</div></div>
-    </div>`;
+    if (!grouped[t.name]) grouped[t.name] = [];
+    grouped[t.name].push(t);
   });
+
+  let html = `<div class="hof-section"><h3>📅 Season-by-Season Records</h3>`;
+
+  Object.keys(grouped).forEach(tName => {
+    const seasons = grouped[tName].sort((a, b) => (a.season || '').localeCompare(b.season || ''));
+    html += `<div class="tourn-record-group">
+      <h4 class="trg-title">${escapeHtml(tName)}</h4>
+    `;
+
+    seasons.forEach(t => {
+      const d = getSeasonDetails(t);
+      const teamChips = t.teamIds.map(tid => {
+        const team = db.teams.find(x => x.id === tid);
+        if (!team) return '';
+        const squad = (t.teamSquads && t.teamSquads[tid]) || [];
+        const players = squad.map(pid => db.players.find(p => p.id === pid)).filter(Boolean);
+        return `<details class="season-team-detail">
+          <summary>${teamDisplay(tid, {compact:true})}</summary>
+          <div class="season-team-squad">
+            ${players.length > 0 ? players.map(p => {
+              const isCap = team.captainId === p.id;
+              return `• ${playerDisplay(p.id, 'sm')}${isCap ? ' <span style="background:#f5a623;color:#000;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:bold;">C</span>' : ''}${p.pubgId ? ` <span style="color:#6b7482;">(${escapeHtml(p.pubgId)})</span>` : ''}`;
+            }).join('<br/>') : '<em style="color:#6b7482;">No squad set</em>'}
+          </div>
+        </details>`;
+      }).join('');
+
+      html += `
+        <details class="season-accordion">
+          <summary class="season-accordion-header">
+            <span style="color: #f5a623;">${escapeHtml(t.season) || 'Season'}</span>
+            <span class="sa-meta">${t.date || '—'} · 🏆 ${d.champion || 'TBD'}</span>
+          </summary>
+          <div class="season-accordion-body">
+            <div class="season-detail-card">
+              <div class="season-detail-header" style="border-bottom: none; padding-bottom: 0; margin-bottom: 10px;">
+                <div style="display:flex; gap:6px; flex-wrap:wrap; width: 100%; justify-content: flex-end;">
+                  <button class="btn small admin-only" onclick="openEditSeasonDetailsModal('${t.id}')">✏️ Edit</button>
+                  <button class="btn small ghost" onclick="openTournament('${t.id}')">Open Tournament →</button>
+                </div>
+              </div>
+              <div class="season-detail-grid">
+                <div><h5>🏆 Champions</h5>${row('Champion', d.champion)}${row('Runners Up', d.runnersUp)}</div>
+                <div><h5>📊 Team Records</h5>${row('Table Topper', d.tableTopper)}${row('Table Bottom', d.tableBottom)}${row('Most Round Win (Total)', d.mostRoundWinTotal)}${row('Most Round Win (Single)', d.mostRoundWinSingle)}${row('Most Round Loss (Total)', d.mostRoundLossTotal)}${row('Most Round Loss (Single)', d.mostRoundLossSingle)}</div>
+                <div><h5>🌟 Individual Records</h5>${row('MVP', d.mvp)}${row('Top Assaulter', d.topAssaulter)}${row('Best Supportive', d.bestSupportive)}${row('Best Anchor', d.bestAnchor)}${row('Lone Wolf', d.loneWolf)}${row('Highest Kills (Single)', d.highestKillsSingle)}${row('Lowest Kills (Single)', d.lowestKillsSingle)}</div>
+              </div>
+              <div class="season-teams-section"><h5>👥 Teams & Squads</h5><div class="season-teams-list">${teamChips || '<em style="color:#6b7482; font-size:12px;">No teams</em>'}</div></div>
+            </div>
+          </div>
+        </details>
+      `;
+    });
+    html += `</div>`;
+  });
+
   html += `</div>`;
   return html;
 }
@@ -2371,5 +2501,161 @@ function renderAll() {
 }
 renderAll();
 </script>
+<script>
+/* ===== UI UPGRADE + NEW FEATURES ===== */
+window.toast = function (msg) {
+  let t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200);
+};
+
+// Nav icons
+(function () {
+  const icons = { dashboard: '🏠', tournaments: '🏆', teams: '👥', players: '🎮', performance: '📊', hall: '👑' };
+  $$('.nav-btn').forEach(b => { b.innerHTML = `<span class="ni">${icons[b.dataset.page] || '•'}</span><span>${b.textContent.trim()}</span>`; });
+})();
+
+// Tournament search + status filter
+function applyTournFilter() {
+  const q = ($('#tf-q')?.value || '').toLowerCase(), s = $('#tf-s')?.value || '';
+  $$('#list-tournaments .tourn-card').forEach(c => {
+    const ok = (!q || c.textContent.toLowerCase().includes(q)) && (!s || c.querySelector('.badge')?.textContent.trim() === s);
+    c.style.display = ok ? '' : 'none';
+  });
+}
+window.applyTournFilter = applyTournFilter;
+$('#list-tournaments').insertAdjacentHTML('beforebegin',
+  `<div class="row" id="tourn-filter" style="margin-bottom:12px"><input id="tf-q" placeholder="🔍 Search tournament / season..." oninput="applyTournFilter()"><select id="tf-s" onchange="applyTournFilter()"><option value="">All status</option><option>upcoming</option><option>ongoing</option><option>completed</option></select></div>`);
+const _rt = renderTournaments;
+renderTournaments = function () { _rt(); applyTournFilter(); };
+
+// Copy standings (for WhatsApp / Discord / Facebook)
+window.copyStandings = function () {
+  const t = db.tournaments.find(x => x.id === currentTournamentId); if (!t) return;
+  const L = [`🏆 ${t.name}${t.season ? ' · ' + t.season : ''}`, `${FORMAT_LABEL[t.format] || t.format}${t.date ? ' · ' + t.date : ''}`, ''];
+  const h2h = s => s.forEach((r, i) => L.push(`${i + 1}. ${teamName(r.teamId)} — ${r.pts} pts (W${r.W} D${r.D} L${r.L})`));
+  if (t.format === 'br') standingsBR(t).forEach((r, i) => L.push(`${i + 1}. ${teamName(r.teamId)} — ${r.total} pts (${r.kills} kills)`));
+  else if (t.format === 'group_knockout') [...new Set(t.matches.filter(m => m.group).map(m => m.group))].sort().forEach(g => { L.push('Group ' + g); h2h(standingsH2H(t, 'group', g)); L.push(''); });
+  else if (t.format === 'knockout' || t.format === 'tvt') t.matches.filter(m => m.teamA && m.teamB).forEach(m => L.push(`${teamName(m.teamA)} ${m.scoreA || 0} - ${m.scoreB || 0} ${teamName(m.teamB)}`));
+  else h2h(standingsH2H(t, 'league'));
+  if (t.winner) L.push('', '👑 Champion: ' + t.winner);
+  const txt = L.join('\n');
+  const fallback = () => { const a = document.createElement('textarea'); a.value = txt; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); toast('📋 Copied!'); } catch (e) { prompt('Copy:', txt); } a.remove(); };
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast('📋 Copied!')).catch(fallback); else fallback();
+};
+const _rtd = renderTournamentDetail;
+renderTournamentDetail = function () {
+  _rtd();
+  const meta = document.querySelector('#tournament-detail .detail-header .meta');
+  if (meta) meta.insertAdjacentHTML('afterend', `<div class="actions" style="margin-bottom:10px"><button class="btn small ghost" onclick="copyStandings()">📋 Copy Standings</button></div>`);
+};
+
+// Dashboard: live / next tournament + top killers
+function renderDashExtra() {
+  let el = $('#dash-extra');
+  if (!el) { el = document.createElement('div'); el.id = 'dash-extra'; $('#page-dashboard').appendChild(el); }
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const live = db.tournaments.filter(t => t.status === 'ongoing');
+  const next = db.tournaments.filter(t => t.status === 'upcoming' && t.date)
+    .map(t => ({ t, d: Math.round((new Date(t.date + 'T00:00:00') - today) / 864e5) }))
+    .filter(x => x.d >= 0).sort((a, b) => a.d - b.d)[0];
+  const top = calculatePerformanceStats().playerStats.filter(p => p.kills > 0).sort((a, b) => b.kills - a.kills).slice(0, 5);
+  let h = '';
+  if (live.length || next) {
+    h += '<h3>⚡ Happening Now</h3>';
+    live.forEach(t => h += `<div class="tourn-card live" onclick="openTournament('${t.id}')"><div class="title">🔴 LIVE · ${escapeHtml(t.name)} ${t.season ? '(' + escapeHtml(t.season) + ')' : ''}</div><div class="meta"><span>${FORMAT_LABEL[t.format] || t.format}</span><span>${t.teamIds.length} teams</span></div></div>`);
+    if (next) h += `<div class="tourn-card" onclick="openTournament('${next.t.id}')"><div class="title">⏳ Next: ${escapeHtml(next.t.name)}</div><div class="meta"><span>${next.d === 0 ? 'Today!' : next.d + ' day' + (next.d > 1 ? 's' : '') + ' to go'}</span><span>${next.t.date}</span></div></div>`;
+  }
+  if (top.length) h += '<h3>💀 Top Killers</h3><div class="leader-board">' + top.map((p, i) => `<div class="leader-item"><div class="rank-num ${['gold', 'silver', 'bronze'][i] || ''}">${i + 1}</div><div class="info"><div class="name">${playerDisplay(p.id, 'sm')}</div></div><div class="value">${p.kills}</div></div>`).join('') + '</div>';
+  el.innerHTML = h;
+}
+const _rd = renderDashboard;
+renderDashboard = function () { _rd(); renderDashExtra(); };
+
+renderAll();
+</script>
+<script>
+/* ===== TEAMS TAB: Create button + card grid ===== */
+(function () {
+  const h2 = $('#page-teams h2'), bar = document.createElement('div');
+  bar.className = 'actions tbar'; bar.style.cssText = 'justify-content:space-between;margin-bottom:16px';
+  h2.parentNode.insertBefore(bar, h2); bar.appendChild(h2); h2.style.margin = 0;
+  bar.insertAdjacentHTML('beforeend', '<button class="btn small admin-only" onclick="openTeamForm()">+ Create Team</button>');
+})();
+window.openTeamForm = function () {
+  if (editingTeamId) cancelTeamEdit();
+  const f = $('#form-team'); f.style.display = 'flex';
+  $('#btn-cancel-team').style.display = 'inline-block';
+  updateTeamPreview(); f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+window.closeTeamForm = function () { $('#form-team').style.display = 'none'; };
+const _et = editTeam; editTeam = function (id) { _et(id); openTeamForm2(); };
+function openTeamForm2() { $('#form-team').style.display = 'flex'; $('#btn-cancel-team').style.display = 'inline-block'; }
+const _ct = cancelTeamEdit; cancelTeamEdit = function () { _ct(); closeTeamForm(); };
+(function () {
+  const f = $('#form-team'), old = f.onsubmit;
+  f.onsubmit = e => {
+    const before = db.teams.length, wasEdit = !!editingTeamId;
+    old.call(f, e);
+    if (wasEdit ? !editingTeamId : db.teams.length > before) closeTeamForm();
+  };
+})();
+const _rtm = renderTeams;
+renderTeams = function () {
+  _rtm();
+  const card = t => {
+    const c = t.color || '#f5a623', logo = t.logo || '🎯', cap = t.captainId ? playerName(t.captainId) : '—', tag = (t.tag || t.name.slice(0, 4)).toUpperCase();
+    return `<div class="team-card2" style="--tc:${c}">
+      <div class="tc-cap"><b>C</b><span>${escapeHtml(cap)}</span></div>
+      <div class="tc-act admin-only"><button class="edit-btn" onclick="editTeam('${t.id}')" title="Edit">✏️</button><button class="del" onclick="remove('teams','${t.id}')" title="Delete">✕</button></div>
+      <div class="tc-logo">${isImageLogo(logo) ? `<img src="${logo}" alt="">` : `<span>${logo}</span>`}</div>
+      <div class="tc-name">${escapeHtml(t.name)}</div>
+      <div class="tc-tag" style="background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(0,0,0,.15)),${c};color:${contrastColor(c)}">${escapeHtml(tag)}</div>
+    </div>`;
+  };
+  $('#list-teams').innerHTML = db.teams.length ? '<div class="team-grid">' + db.teams.map(card).join('') + '</div>' : '<div class="empty">No teams yet.</div>';
+};
+renderAll();
+</script>
+<script>
+/* ===== PLAYERS TAB: Create button + compact card grid ===== */
+(function () {
+  const h2 = $('#page-players h2'), bar = document.createElement('div');
+  bar.className = 'actions tbar'; bar.style.cssText = 'justify-content:space-between;margin-bottom:16px';
+  h2.parentNode.insertBefore(bar, h2); bar.appendChild(h2); h2.style.margin = 0;
+  bar.insertAdjacentHTML('beforeend', '<button class="btn small admin-only" onclick="openPlayerForm()">+ Create Player</button>');
+})();
+function showPlayerForm() { $('#form-player').style.display = 'flex'; $('#btn-cancel-player').style.display = 'inline-block'; }
+window.openPlayerForm = function () {
+  if (editingPlayerId) cancelPlayerEdit();
+  showPlayerForm(); $('#form-player').scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+function closePlayerForm() { $('#form-player').style.display = 'none'; }
+const _ep = editPlayer; editPlayer = function (id) { _ep(id); showPlayerForm(); };
+const _cp = cancelPlayerEdit; cancelPlayerEdit = function () { _cp(); closePlayerForm(); };
+(function () {
+  const f = $('#form-player'), old = f.onsubmit;
+  f.onsubmit = e => {
+    const before = db.players.length, wasEdit = !!editingPlayerId;
+    old.call(f, e);
+    if (wasEdit ? !editingPlayerId : db.players.length > before) closePlayerForm();
+  };
+})();
+renderPlayers = function () {
+  const card = p => {
+    const isCap = db.teams.some(t => t.captainId === p.id);
+    return `<div class="pcard">
+      ${isCap ? '<span class="pc-c">C</span>' : ''}
+      <div class="pc-act admin-only"><button class="edit-btn" onclick="editPlayer('${p.id}')" title="Edit">✏️</button><button class="del" onclick="remove('players','${p.id}')" title="Delete">✕</button></div>
+      <div class="pc-av">${p.avatar ? `<img src="${p.avatar}" alt="">` : '<span class="pc-ph">👤</span>'}</div>
+      <div class="pc-name">${escapeHtml(p.name)}</div>
+      <div class="pc-id">${escapeHtml(p.pubgId) || '—'}</div>
+    </div>`;
+  };
+  $('#list-players').innerHTML = db.players.length ? '<div class="player-grid">' + db.players.map(card).join('') + '</div>' : '<div class="empty">No players yet.</div>';
+};
+renderAll();
+</script>
 </body>
-               </html>
+</html>
