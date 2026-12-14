@@ -823,6 +823,13 @@ body.is-admin .viewer-only{display:none}
   .wow-stat-inputs input { width: 100% !important; padding: 6px !important; margin-top: 2px; text-align: center; box-sizing: border-box; }
   .wow-player-row { flex-wrap: wrap; }
   .wow-player-row .wow-sub { width: 100%; text-align: right; font-size: 11px; color: #8a8f98; padding-bottom: 2px; }
+
+  /* ===== Kills ranking: team logo only ===== */
+  .rank-team-logo { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 9px; overflow: hidden; border: 2px solid var(--team-color, #f5a623); background: #fff; vertical-align: middle; }
+  .rank-team-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .rank-team-emoji { font-size: 18px; line-height: 1; }
+
+  .sd-field select { width: 100%; }
 </style>
 </head>
 <body>
@@ -1301,6 +1308,13 @@ function teamDisplay(id, opts = {}) {
   return teamChipHtml(t.name, t.color || "#f5a623", t.logo || "🎯", !!opts.compact);
 }
 
+function teamLogoOnly(id) {
+  const t = teamObj(id);
+  if (!t) return `<span style="color:#6b7482">—</span>`;
+  const logo = t.logo || "🎯";
+  const inner = isImageLogo(logo) ? `<img src="${logo}" alt="${escapeHtml(t.name)}" />` : `<span class="rank-team-emoji">${escapeHtml(logo)}</span>`;
+  return `<span class="rank-team-logo" title="${escapeHtml(t.name)}" style="--team-color:${t.color || '#f5a623'}">${inner}</span>`;
+}
 function teamMatchLogo(id) {
   const t = teamObj(id);
   if (!t) {
@@ -1966,8 +1980,79 @@ function renderPerformance() {
 /* ============================================================
    SEASON DETAILS
    ============================================================ */
+
+/* ---- Season record helpers (auto values + dropdown options) ---- */
+function seasonPlayerPool(t) {
+  const pool = {};
+  const add = (pid, name, teamId) => {
+    const key = pid || name;
+    if (!pool[key]) pool[key] = { key, playerId: pid, name: name || playerName(pid), teamId, kills: 0, assists: 0, damage: 0, played: 0, maxK: 0, minK: null };
+    return pool[key];
+  };
+  Object.entries(t.teamSquads || {}).forEach(([tid, pids]) => (pids || []).forEach(pid => {
+    const pl = db.players.find(x => x.id === pid);
+    if (pl) add(pid, pl.name, tid);
+  }));
+  (t.matches || []).forEach(m => (m.playerStats || []).forEach(ps => {
+    const o = add(ps.playerId, ps.name, ps.teamId), k = ps.kills || 0;
+    o.kills += k; o.assists += (ps.assists || 0); o.damage += (ps.damage || 0); o.played++;
+    if (k > o.maxK) o.maxK = k;
+    if (o.minK === null || k < o.minK) o.minK = k;
+  }));
+  return Object.values(pool);
+}
+const fmtSeasonPlayer = o => `${o.name} (${o.kills}K · ${o.assists}A · ${o.damage} Dmg)`;
+function seasonPlayerRecords(t) {
+  const pool = seasonPlayerPool(t);
+  const nm = (a, b) => a.name.localeCompare(b.name);
+  const rules = {
+    mvp:            { val: o => o.kills,             sort: (a, b) => b.kills - a.kills || b.damage - a.damage || b.assists - a.assists || nm(a, b) },
+    topAssaulter:   { val: o => o.damage,            sort: (a, b) => b.damage - a.damage || b.kills - a.kills || nm(a, b) },
+    bestSupportive: { val: o => o.assists,           sort: (a, b) => b.assists - a.assists || b.damage - a.damage || nm(a, b) },
+    bestAnchor:     { val: o => o.kills + o.assists, sort: (a, b) => (b.kills + b.assists) - (a.kills + a.assists) || b.damage - a.damage || nm(a, b) },
+    loneWolf:       { val: o => o.kills - o.assists, sort: (a, b) => (b.kills - b.assists) - (a.kills - a.assists) || b.kills - a.kills || nm(a, b) }
+  };
+  const out = {};
+  Object.keys(rules).forEach(k => {
+    const list = pool.slice().sort(rules[k].sort);
+    out[k] = { options: list.map(fmtSeasonPlayer), auto: (list[0] && rules[k].val(list[0]) > 0) ? fmtSeasonPlayer(list[0]) : '' };
+  });
+  const played = pool.filter(o => o.played > 0);
+  out.highestKillsSingle = played.slice().sort((a, b) => b.maxK - a.maxK || nm(a, b)).map(o => `${o.name} (${o.maxK})`);
+  out.lowestKillsSingle = played.slice().sort((a, b) => a.minK - b.minK || nm(a, b)).map(o => `${o.name} (${o.minK})`);
+  return out;
+}
+function seasonTeamStats(t) {
+  try {
+    if (t.format === 'br') return standingsBR(t);
+    if (t.format === 'group_knockout') return standingsH2H(t, 'group');
+    if (t.format !== 'knockout' && t.format !== 'tvt') return standingsH2H(t, 'league');
+  } catch (e) {}
+  return [];
+}
+function seasonSingleMatchTeam(t) {
+  const win = {}, loss = {};
+  (t.matches || []).forEach(m => {
+    if (!m.teamA || !m.teamB || m.winner == null) return;
+    const a = +m.scoreA || 0, b = +m.scoreB || 0;
+    [[m.teamA, a, b], [m.teamB, b, a]].forEach(([id, own, opp]) => {
+      if (own > (win[id] || 0)) win[id] = own;
+      if (opp > (loss[id] || 0)) loss[id] = opp;
+    });
+  });
+  return { win, loss };
+}
+// map {teamId: n} -> sorted option strings "Team (n)" and the auto value (ties joined)
+function seasonTeamCountOptions(map) {
+  const rows = Object.entries(map).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  const options = rows.map(([id, n]) => `${teamName(id)} (${n})`);
+  let auto = '';
+  if (rows.length) { const mx = rows[0][1]; auto = rows.filter(r => r[1] === mx).map(r => teamName(r[0])).join(', ') + ` (${mx})`; }
+  return { options, auto };
+}
+
 function autoComputeSeasonDetails(t) {
-  const auto = { champion:'', runnersUp:'', tableTopper:'', tableBottom:'', mostRoundWinTotal:'', mostRoundLossTotal:'', mvp:'', highestKillsSingle:'' };
+  const auto = { champion:'', runnersUp:'', tableTopper:'', tableBottom:'', mostRoundWinTotal:'', mostRoundLossTotal:'', mostRoundWinSingle:'', mostRoundLossSingle:'', mvp:'', topAssaulter:'', bestSupportive:'', bestAnchor:'', loneWolf:'', highestKillsSingle:'' };
   if (t.winner) auto.champion = t.winner;
   try {
     let stats = [];
@@ -1978,9 +2063,9 @@ function autoComputeSeasonDetails(t) {
       auto.tableTopper = teamName(stats[0].teamId);
       auto.tableBottom = teamName(stats[stats.length - 1].teamId);
       if (!auto.runnersUp && stats.length >= 2) auto.runnersUp = teamName(stats[1].teamId);
-      const maxW = Math.max(...stats.map(s => s.W || 0));
+      const maxW = Math.max(...stats.map(s => (s.W ?? s.wins) || 0));
       const maxL = Math.max(...stats.map(s => s.L || 0));
-      if (maxW > 0) { const t2 = stats.filter(s => s.W === maxW); auto.mostRoundWinTotal = t2.map(s => teamName(s.teamId)).join(', ') + ` (${maxW})`; }
+      if (maxW > 0) { const t2 = stats.filter(s => ((s.W ?? s.wins) || 0) === maxW); auto.mostRoundWinTotal = t2.map(s => teamName(s.teamId)).join(', ') + ` (${maxW})`; }
       if (maxL > 0) { const t2 = stats.filter(s => s.L === maxL); auto.mostRoundLossTotal = t2.map(s => teamName(s.teamId)).join(', ') + ` (${maxL})`; }
     }
   } catch(e) {}
@@ -1996,20 +2081,17 @@ function autoComputeSeasonDetails(t) {
       auto.runnersUp = teamName(fm.winner === fm.teamA ? fm.teamB : fm.teamA);
     }
   }
-  const pk = {};
   let hi = { k: -1, n: '' };
   t.matches.forEach(m => {
-    if (m.playerStats) m.playerStats.forEach(p => {
-      const n = p.name || playerName(p.playerId);
-      pk[n] = (pk[n] || 0) + p.kills;
-      if (p.kills > hi.k) hi = { k: p.kills, n };
-    });
-    if (m.results) m.results.forEach(r => { if ((r.kills || 0) > hi.k) hi = { k: r.kills, n: teamName(r.teamId) }; });
+    (m.playerStats || []).forEach(p => { if ((p.kills || 0) > hi.k) hi = { k: p.kills || 0, n: p.name || playerName(p.playerId) }; });
+    (m.results || []).forEach(r => { if ((r.kills || 0) > hi.k) hi = { k: r.kills, n: teamName(r.teamId) }; });
   });
-  let mx = 0, mvpN = '';
-  Object.entries(pk).forEach(([n, k]) => { if (k > mx) { mx = k; mvpN = n; } });
-  if (mvpN) auto.mvp = mvpN;
   if (hi.k > 0) auto.highestKillsSingle = `${hi.n} (${hi.k})`;
+  const sm = seasonSingleMatchTeam(t);
+  auto.mostRoundWinSingle = seasonTeamCountOptions(sm.win).auto;
+  auto.mostRoundLossSingle = seasonTeamCountOptions(sm.loss).auto;
+  const pr = seasonPlayerRecords(t);
+  ['mvp', 'topAssaulter', 'bestSupportive', 'bestAnchor', 'loneWolf'].forEach(k => { auto[k] = pr[k].auto; });
   return auto;
 }
 
@@ -2019,10 +2101,10 @@ function getSeasonDetails(t) {
   return {
     champion: m.champion || a.champion, runnersUp: m.runnersUp || a.runnersUp,
     tableTopper: m.tableTopper || a.tableTopper, tableBottom: m.tableBottom || a.tableBottom,
-    mostRoundWinTotal: m.mostRoundWinTotal || a.mostRoundWinTotal, mostRoundWinSingle: m.mostRoundWinSingle || '',
-    mostRoundLossTotal: m.mostRoundLossTotal || a.mostRoundLossTotal, mostRoundLossSingle: m.mostRoundLossSingle || '',
-    mvp: m.mvp || a.mvp, topAssaulter: m.topAssaulter || '', bestSupportive: m.bestSupportive || '',
-    bestAnchor: m.bestAnchor || '', loneWolf: m.loneWolf || '',
+    mostRoundWinTotal: m.mostRoundWinTotal || a.mostRoundWinTotal, mostRoundWinSingle: m.mostRoundWinSingle || a.mostRoundWinSingle,
+    mostRoundLossTotal: m.mostRoundLossTotal || a.mostRoundLossTotal, mostRoundLossSingle: m.mostRoundLossSingle || a.mostRoundLossSingle,
+    mvp: m.mvp || a.mvp, topAssaulter: m.topAssaulter || a.topAssaulter, bestSupportive: m.bestSupportive || a.bestSupportive,
+    bestAnchor: m.bestAnchor || a.bestAnchor, loneWolf: m.loneWolf || a.loneWolf,
     highestKillsSingle: m.highestKillsSingle || a.highestKillsSingle, lowestKillsSingle: m.lowestKillsSingle || ''
   };
 }
@@ -2033,26 +2115,40 @@ function openEditSeasonDetailsModal(tid) {
   if (!t) return;
   const m = t.seasonDetails || {};
   const a = autoComputeSeasonDetails(t);
-  const teamOpts = t.teamIds.map(id => `<option value="${teamName(id)}"></option>`).join('');
-  const fld = (id, label, manual, auto, useTeamList) => `
+  const teamNames = t.teamIds.map(id => teamName(id));
+  const stats = seasonTeamStats(t);
+  const winMap = {}, lossMap = {};
+  stats.forEach(r => { winMap[r.teamId] = (r.W ?? r.wins) || 0; lossMap[r.teamId] = r.L || 0; });
+  const sm = seasonSingleMatchTeam(t);
+  const winTot = seasonTeamCountOptions(winMap).options, lossTot = seasonTeamCountOptions(lossMap).options;
+  const winSingle = seasonTeamCountOptions(sm.win).options, lossSingle = seasonTeamCountOptions(sm.loss).options;
+  const pr = seasonPlayerRecords(t);
+  // dropdown: first option = auto value (saved as empty), then the season's own teams/players
+  const fld = (id, label, manual, auto, options) => {
+    const list = options.slice();
+    if (manual && !list.includes(manual)) list.unshift(manual);
+    return `
     <div class="sd-field">
       <label>${label}</label>
-      <input type="text" id="sd-${id}" value="${escapeHtml(manual || '')}" placeholder="Auto: ${escapeHtml(auto || 'empty')}" ${useTeamList ? 'list="sd-team-list"' : ''} />
+      <select id="sd-${id}">
+        <option value="">Auto: ${escapeHtml(auto || 'empty')}</option>
+        ${list.map(o => `<option value="${escapeHtml(o)}" ${o === manual ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}
+      </select>
     </div>`;
+  };
   $("#modal-title").textContent = `Season Details — ${t.name}${t.season ? ' · ' + t.season : ''}`;
   $("#modal-body").innerHTML = `
-    <p class="small" style="margin-bottom:8px; color:#8a94a6; font-style:italic;">Leave fields empty to use auto-computed value.</p>
-    <datalist id="sd-team-list">${teamOpts}</datalist>
+    <p class="small" style="margin-bottom:8px; color:#8a94a6; font-style:italic;">Pick a team/player from this season, or keep "Auto" to use the computed value. Players show Kills · Assists · Damage.</p>
     <div class="sd-section-title">🏆 Champions</div>
-    <div class="sd-field-group">${fld('champion','Champion', m.champion, a.champion, true)}${fld('runnersUp','Runners Up', m.runnersUp, a.runnersUp, true)}</div>
+    <div class="sd-field-group">${fld('champion','Champion', m.champion, a.champion, teamNames)}${fld('runnersUp','Runners Up', m.runnersUp, a.runnersUp, teamNames)}</div>
     <div class="sd-section-title">📊 Team Records</div>
-    <div class="sd-field-group">${fld('tableTopper','Table Topper', m.tableTopper, a.tableTopper, true)}${fld('tableBottom','Table Bottom', m.tableBottom, a.tableBottom, true)}</div>
-    <div class="sd-field-group">${fld('mostRoundWinTotal','Most Round Win (Total)', m.mostRoundWinTotal, a.mostRoundWinTotal)}${fld('mostRoundWinSingle','Most Round Win (Single match)', m.mostRoundWinSingle, '')}</div>
-    <div class="sd-field-group">${fld('mostRoundLossTotal','Most Round Loss (Total)', m.mostRoundLossTotal, a.mostRoundLossTotal)}${fld('mostRoundLossSingle','Most Round Loss (Single match)', m.mostRoundLossSingle, '')}</div>
+    <div class="sd-field-group">${fld('tableTopper','Table Topper', m.tableTopper, a.tableTopper, teamNames)}${fld('tableBottom','Table Bottom', m.tableBottom, a.tableBottom, teamNames)}</div>
+    <div class="sd-field-group">${fld('mostRoundWinTotal','Most Round Win (Total)', m.mostRoundWinTotal, a.mostRoundWinTotal, winTot)}${fld('mostRoundWinSingle','Most Round Win (Single match)', m.mostRoundWinSingle, a.mostRoundWinSingle, winSingle)}</div>
+    <div class="sd-field-group">${fld('mostRoundLossTotal','Most Round Loss (Total)', m.mostRoundLossTotal, a.mostRoundLossTotal, lossTot)}${fld('mostRoundLossSingle','Most Round Loss (Single match)', m.mostRoundLossSingle, a.mostRoundLossSingle, lossSingle)}</div>
     <div class="sd-section-title">🌟 Individual Records</div>
-    <div class="sd-field-group">${fld('mvp','MVP', m.mvp, a.mvp)}${fld('topAssaulter','Top Assaulter', m.topAssaulter, '')}${fld('bestSupportive','Best Supportive Player', m.bestSupportive, '')}</div>
-    <div class="sd-field-group">${fld('bestAnchor','Best Anchor', m.bestAnchor, '')}${fld('loneWolf','Lone Wolf', m.loneWolf, '')}</div>
-    <div class="sd-field-group">${fld('highestKillsSingle','Highest Kills (Single match)', m.highestKillsSingle, a.highestKillsSingle)}${fld('lowestKillsSingle','Lowest Kills (Single match)', m.lowestKillsSingle, '')}</div>
+    <div class="sd-field-group">${fld('mvp','MVP', m.mvp, a.mvp, pr.mvp.options)}${fld('topAssaulter','Top Assaulter', m.topAssaulter, a.topAssaulter, pr.topAssaulter.options)}${fld('bestSupportive','Best Supportive Player', m.bestSupportive, a.bestSupportive, pr.bestSupportive.options)}</div>
+    <div class="sd-field-group">${fld('bestAnchor','Best Anchor', m.bestAnchor, a.bestAnchor, pr.bestAnchor.options)}${fld('loneWolf','Lone Wolf', m.loneWolf, a.loneWolf, pr.loneWolf.options)}</div>
+    <div class="sd-field-group">${fld('highestKillsSingle','Highest Kills (Single match)', m.highestKillsSingle, a.highestKillsSingle, pr.highestKillsSingle)}${fld('lowestKillsSingle','Lowest Kills (Single match)', m.lowestKillsSingle, '', pr.lowestKillsSingle)}</div>
   `;
   $("#modal-save").onclick = () => {
     t.seasonDetails = {
@@ -2916,7 +3012,7 @@ function renderKillRankings(t) {
     <div class="rank-box"><h4>Top Players (Kills)</h4>
       <div class="table-wrap" style="margin-bottom:0;"><table class="compact-table">
         <tr><th>#</th><th>Player</th><th>Team</th><th>Kills</th><th>Ast</th><th>Dmg</th></tr>
-        ${playerKills.length > 0 ? playerKills.map((s, i) => `<tr><td>${i+1}</td><td>${playerDisplay(s.playerId, 'sm', s.name)}</td><td>${teamDisplay(s.teamId, {compact:true})}</td><td><strong style="color:#f5a623">${s.kills}</strong></td><td>${s.assists}</td><td>${s.damage}</td></tr>`).join("") : `<tr><td colspan="6" class="empty" style="padding:15px;">No player kills recorded.</td></tr>`}
+        ${playerKills.length > 0 ? playerKills.map((s, i) => `<tr><td>${i+1}</td><td>${playerDisplay(s.playerId, 'sm', s.name)}</td><td>${teamLogoOnly(s.teamId)}</td><td><strong style="color:#f5a623">${s.kills}</strong></td><td>${s.assists}</td><td>${s.damage}</td></tr>`).join("") : `<tr><td colspan="6" class="empty" style="padding:15px;">No player kills recorded.</td></tr>`}
       </table></div>
     </div>
   </div>`;
