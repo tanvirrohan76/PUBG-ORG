@@ -374,7 +374,7 @@ body.is-admin .viewer-only{display:none}
 .tc-logo{height:112px;display:flex;align-items:center;justify-content:center;padding-top:22px}
 .tc-logo img{max-width:76px;max-height:76px;object-fit:contain;border-radius:10px}
 .tc-logo span{font-size:54px;line-height:1}
-.tc-name{text-align:center;font-weight:700;font-size:14px;padding:4px 8px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tcard-name{text-align:center;font-weight:700;font-size:14px;padding:4px 8px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tc-tag{text-align:center;font-weight:800;font-size:22px;letter-spacing:1px;padding:7px 4px}
 
 
@@ -401,6 +401,397 @@ body.is-admin .viewer-only{display:none}
  .pc-c{top:3px;left:3px;font-size:8px;padding:0 3px}
  .pc-act .edit-btn,.pc-act .del{width:16px;height:16px;font-size:9px}
 }
+
+
+/* ===== GROUPED TOURNAMENTS ===== */
+.tourn-group-header{display:flex;justify-content:space-between;align-items:center;cursor:pointer;gap:8px}
+.tourn-group-header:hover{background:#222a36}
+.tg-meta{font-size:12px;color:#8a94a6;font-weight:500;white-space:nowrap}
+.tg-arrow{display:inline-block;font-style:normal;transition:transform .2s;transform:rotate(-90deg)}
+.tourn-group-card.open .tg-arrow{transform:none}
+.tourn-group-card:not(.open) .tourn-group-header{border-bottom:0}
+.tourn-group-card .tourn-season-list{display:none}
+.tourn-group-card.open .tourn-season-list{display:flex}
+/* ===== COMPACT STANDINGS / KILLS ===== */
+#standings-section table,#kills-section table{min-width:0!important;width:100%;font-size:12px}
+#standings-section th,#standings-section td,#kills-section th,#kills-section td{padding:6px 5px!important;white-space:nowrap;text-align:center}
+#standings-section th,#kills-section th{font-size:10px!important}
+#standings-section th:nth-child(2),#standings-section td:nth-child(2),#kills-section th:nth-child(2),#kills-section td:nth-child(2){text-align:left}
+#standings-section .team-chip,#kills-section .team-chip{font-size:11px;max-width:36vw}
+@media(max-width:768px){
+ .rank-box{padding:8px!important}
+ .rank-box h4{font-size:12px!important;margin-bottom:6px!important}
+ /* ===== COMPACT MATCH ROWS ===== */
+ .match-row{flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;justify-content:space-between;gap:4px 6px!important;padding:8px!important;text-align:left!important}
+ .match-row > span:first-child:not(.team-a){flex:0 0 100%;text-align:center;font-size:10px!important;min-width:0!important;margin-bottom:-2px}
+ .match-row .team-a,.match-row .team-b{flex:1 1 0!important;min-width:0!important;font-size:12px!important;text-align:right!important}
+ .match-row .team-b{text-align:left!important}
+ .match-row .score-inputs{flex:0 0 auto;gap:3px!important}
+ .match-row input[type=number]{width:38px!important;padding:5px 2px!important;font-size:13px!important;margin:0!important}
+ .match-row .team-chip{font-size:11px;padding:2px 7px 2px 3px;max-width:100%}
+ .match-row .team-logo-img{width:14px;height:14px}
+ .match-row select.ko-select{flex:1 1 0;min-width:0;max-width:none!important;padding:5px!important;font-size:11px!important}
+ .match-row .btn{width:auto}
+ .wow-match-card{padding:10px!important}
+ .wow-header{font-size:11px!important;gap:4px!important}
+ .wow-header .team-chip{font-size:11px;padding:2px 6px 2px 3px;max-width:34vw}
+ .wow-score{font-size:16px!important;white-space:nowrap}
+ .wow-vs{font-size:10px!important;margin-bottom:6px!important}
+ .wow-player-row{font-size:12px}
+ .wow-players .player-avatar.sm{width:16px;height:16px;margin-right:4px}
+ .wow-match-card .btn{width:auto}
+}
+
+
+/* ===== SMALLER TEAM CHIPS EVERYWHERE (full name visible) ===== */
+.team-chip{font-size:11px;padding:2px 8px 2px 4px;gap:4px;white-space:normal;max-width:100%;line-height:1.2;border-radius:8px;text-align:left}
+.team-chip.compact{font-size:10px;padding:2px 6px 2px 3px;gap:3px}
+.team-chip > span.tc-name{white-space:normal;overflow:visible;text-overflow:clip;word-break:break-word}
+.team-logo-img{width:14px;height:14px}
+.team-chip.compact .team-logo-img{width:12px;height:12px}
+.team-logo-emoji{font-size:12px}
+.team-chip.compact .team-logo-emoji{font-size:11px}
+.match-row .team-chip,.wow-header .team-chip,#standings-section .team-chip,#kills-section .team-chip{font-size:10px;padding:2px 6px 2px 3px;max-width:100%}
+.match-row .team-logo-img{width:12px;height:12px}
+.wow-header .team-chip{flex:1;min-width:0}
+/* Teams tab keeps its normal size */
+#page-teams .team-chip{font-size:13px;padding:3px 10px 3px 5px;gap:6px;white-space:nowrap}
+#page-teams .team-logo-img{width:18px;height:18px}
+@media(max-width:768px){
+ .match-row input[type=number]{width:34px!important}
+ .wow-header .team-chip{max-width:none}
+}
+
+
+/* ===== SMALLER TEAM CHIPS (everywhere except Teams tab) ===== */
+.team-chip{font-size:11px;padding:1px 7px 1px 3px;gap:4px;line-height:1.25}
+.team-chip.compact{font-size:10.5px;padding:1px 6px 1px 3px;gap:3px}
+.team-logo-img,.team-chip.compact .team-logo-img{width:12px;height:12px}
+.team-logo-emoji{font-size:11px}
+#page-teams .team-chip{font-size:13px;padding:3px 10px 3px 5px;gap:6px}
+#page-teams .team-chip .team-logo-img{width:18px;height:18px}
+#page-teams .team-chip .team-logo-emoji{font-size:14px}
+/* full team name visible in matches */
+.match-row .team-chip,.wow-header .team-chip{white-space:normal;max-width:100%;border-radius:10px}
+.match-row .tc-name,.wow-header .tc-name{white-space:normal;overflow:visible;text-overflow:clip;word-break:break-word;line-height:1.15}
+#standings-section .team-chip,#kills-section .team-chip{max-width:44vw}
+
+
+/* ===== TEAM CHIPS: full name, one line, bigger logo ===== */
+.team-chip,.team-chip.compact{max-width:none!important;white-space:nowrap;padding:.18em .65em .18em .25em;gap:.35em}
+.team-chip > span.tc-name{overflow:visible!important;text-overflow:clip!important;flex-shrink:0}
+.team-logo-img,.team-chip.compact .team-logo-img{width:1.7em!important;height:1.7em!important}
+.team-logo-emoji{font-size:1.25em}
+@media(max-width:768px){.team-chip,.team-chip.compact{font-size:12px}}
+
+
+/* ===== MATCH TEAM CHIP SIZE (screenshot style) ===== */
+@media(max-width:768px){
+ .wow-match-card{padding:14px 12px!important;border-radius:12px!important}
+ .wow-vs{font-size:12px!important;letter-spacing:1px;margin-bottom:10px!important}
+ .wow-header{font-size:14px!important;gap:6px!important;padding-bottom:12px!important;margin-bottom:12px!important}
+ .wow-header .team-chip,.wow-header .team-chip.compact{font-size:14px!important;font-weight:700;letter-spacing:.5px;padding:3px 12px 3px 4px!important;gap:6px!important;max-width:38vw}
+ .wow-header .team-logo-img,.wow-header .team-chip.compact .team-logo-img{width:20px!important;height:20px!important}
+ .wow-header .team-logo-emoji{font-size:16px!important}
+ .wow-score{font-size:22px!important}
+ .wow-score span{margin:0 8px!important}
+ .wow-players{gap:10px!important}
+ .wow-player-row{font-size:14px!important;padding:6px 0!important}
+ .wow-players .player-avatar.sm{width:24px!important;height:24px!important;margin-right:8px!important}
+ .wow-match-card .btn{width:100%!important;padding:12px!important;font-size:15px!important;border-radius:12px}
+ .match-row .team-chip,.match-row .team-chip.compact{font-size:13px!important;font-weight:700;letter-spacing:.3px;padding:3px 10px 3px 4px!important;gap:5px!important;max-width:100%}
+ .match-row .team-logo-img,.match-row .team-chip.compact .team-logo-img{width:18px!important;height:18px!important}
+}
+
+
+/* ===== FINAL: match chips = first screenshot size, no overlap ===== */
+@media(max-width:768px){
+ .wow-match-card{padding:12px!important;border-radius:10px!important}
+ .wow-vs{font-size:12px!important;letter-spacing:1px;margin-bottom:8px!important}
+ .wow-header{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px!important;font-size:12px!important;padding-bottom:10px!important;margin-bottom:10px!important}
+ .wow-header>:first-child{justify-self:start}
+ .wow-header>:last-child{justify-self:end}
+ .wow-header .team-chip,.wow-header .team-chip.compact{font-size:12px!important;font-weight:600!important;letter-spacing:0!important;padding:1px 8px 1px 4px!important;gap:6px!important;max-width:100%!important;min-width:0;overflow:hidden}
+ .wow-header .team-logo-img,.wow-header .team-chip.compact .team-logo-img{width:18px!important;height:18px!important}
+ .wow-header .team-logo-emoji{font-size:15px!important}
+ .wow-score{font-size:17px!important;white-space:nowrap;text-align:center}
+ .wow-score span{margin:0 4px!important}
+ .wow-players{gap:10px!important}
+ .wow-player-row{font-size:12px!important;padding:4px 0!important}
+ .wow-players .player-avatar.sm{width:20px!important;height:20px!important;margin-right:6px!important}
+ .wow-match-card .btn{width:100%!important;padding:10px!important;font-size:14px!important;border-radius:10px}
+ .match-row .team-chip,.match-row .team-chip.compact{font-size:12px!important;font-weight:600!important;letter-spacing:0!important;padding:1px 8px 1px 4px!important;gap:5px!important;max-width:100%!important}
+ .match-row .team-logo-img,.match-row .team-chip.compact .team-logo-img{width:16px!important;height:16px!important}
+ .nav-btn span:not(.ni){font-size:10px;white-space:nowrap}
+ .auth-status{transition:transform .2s}
+}
+
+
+/* ===== SMALLER match cards (mobile) ===== */
+@media(max-width:768px){
+ .wow-match-card{padding:9px 10px!important}
+ .wow-vs{font-size:10px!important;margin-bottom:6px!important}
+ .wow-header{gap:4px!important;padding-bottom:8px!important;margin-bottom:8px!important}
+ .wow-header .team-chip,.wow-header .team-chip.compact{font-size:11px!important;padding:1px 6px 1px 3px!important;gap:4px!important}
+ .wow-header .team-logo-img,.wow-header .team-chip.compact .team-logo-img{width:14px!important;height:14px!important}
+ .wow-header .team-logo-emoji{font-size:12px!important}
+ .wow-score{font-size:14px!important}
+ .wow-score span{margin:0 3px!important}
+ .wow-player-row{font-size:11px!important;padding:3px 0!important}
+ .wow-players{gap:8px!important}
+ .wow-players .player-avatar.sm{width:16px!important;height:16px!important;margin-right:5px!important}
+ .wow-match-card .btn{padding:7px!important;font-size:12px!important;margin-top:-4px}
+ .match-row{padding:6px 8px!important}
+ .match-row .team-chip,.match-row .team-chip.compact{font-size:11px!important;padding:1px 6px 1px 3px!important;gap:4px!important}
+ .match-row .team-logo-img,.match-row .team-chip.compact .team-logo-img{width:14px!important;height:14px!important}
+ .match-row input[type=number]{width:34px!important;font-size:12px!important;padding:4px 2px!important}
+}
+
+
+/* ===== PERFORMANCE tables: compact, chip not squeezed ===== */
+.perf-table{min-width:0!important}
+.perf-table .team-chip{max-width:none}
+.perf-table th,.perf-table td{padding:6px 5px!important;font-size:12px!important;white-space:nowrap}
+.perf-table th{font-size:10px!important}
+
+
+  /* ===== PERFORMANCE RECORDS: MOBILE TABLE + TEAM CHIP FIX ===== */
+  #perf-teams-table,
+  #perf-players-table {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  .perf-table {
+    width: 100%;
+    min-width: 760px !important;
+    table-layout: auto;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .perf-table th,
+  .perf-table td {
+    padding: 10px 9px !important;
+    vertical-align: middle;
+    white-space: nowrap;
+    line-height: 1.35;
+  }
+  .perf-table th:first-child,
+  .perf-table td:first-child {
+    width: 42px;
+    text-align: center;
+  }
+  .perf-table th:nth-child(2),
+  .perf-table td:nth-child(2) {
+    min-width: 170px;
+    text-align: left;
+  }
+  .perf-table td:nth-child(2) .team-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 7px;
+    max-width: 100%;
+    min-height: 30px;
+    padding: 4px 10px 4px 6px;
+    border-radius: 8px;
+    white-space: normal;
+    vertical-align: middle;
+    line-height: 1.25;
+    overflow: visible;
+  }
+  .perf-table td:nth-child(2) .team-chip .tc-name {
+    display: inline-block;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-height: 1.25;
+  }
+  .perf-table td:nth-child(2) .team-logo-img,
+  .perf-table td:nth-child(2) .team-logo-emoji {
+    flex: 0 0 auto;
+  }
+  .perf-table td:nth-child(n+3) {
+    text-align: center;
+  }
+  .perf-table th {
+    text-align: center;
+    white-space: nowrap;
+  }
+  .perf-table th:nth-child(2) {
+    text-align: left;
+  }
+  @media (max-width: 768px) {
+    #perf-teams-table,
+    #perf-players-table {
+      margin-left: 0;
+      margin-right: 0;
+      border-radius: 10px;
+    }
+    .perf-table {
+      min-width: 760px !important;
+    }
+    .perf-table th,
+    .perf-table td {
+      padding: 9px 8px !important;
+      font-size: 12px !important;
+    }
+    .perf-table td:nth-child(2) {
+      min-width: 175px;
+    }
+    .perf-table td:nth-child(2) .team-chip {
+      font-size: 12px !important;
+      max-width: 165px;
+    }
+    .perf-table td:nth-child(2) .team-logo-img {
+      width: 20px !important;
+      height: 20px !important;
+    }
+    .perf-table td:nth-child(2) .team-logo-emoji {
+      font-size: 16px !important;
+    }
+  }
+
+
+
+  /* Match cards: show team logos instead of team-name chips */
+  .match-team-logo {
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 50%;
+    border: 2px solid var(--team-color, #f5a623);
+    background: color-mix(in srgb, var(--team-color, #f5a623) 18%, #161a22);
+    box-shadow: 0 2px 10px rgba(0,0,0,.28);
+    vertical-align: middle;
+  }
+  .match-team-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 3px;
+    display: block;
+  }
+  .match-team-emoji { font-size: 27px; line-height: 1; }
+  .match-team-logo.missing { color: #8a94a6; border-color: #3a4352; }
+  .wow-header .match-team-logo { width: 52px; height: 52px; flex-basis: 52px; }
+  .wow-header .match-team-emoji { font-size: 30px; }
+  .match-row .team-a,
+  .match-row .team-b {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 54px;
+    flex: 1 1 0;
+  }
+  .match-row .team-a { order: 1; }
+  .match-row .score-inputs { order: 2; }
+  .match-row .team-b { order: 3; }
+  @media (max-width: 768px) {
+    .match-team-logo { width: 42px; height: 42px; flex-basis: 42px; }
+    .match-team-emoji { font-size: 24px; }
+    .wow-header .match-team-logo { width: 44px; height: 44px; flex-basis: 44px; }
+    .wow-header .match-team-emoji { font-size: 26px; }
+    .match-row .team-a, .match-row .team-b { min-width: 44px !important; }
+  }
+
+
+  /* Team logo with readable name beside it in all match views */
+  .match-team-identity {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    vertical-align: middle;
+  }
+  .match-team-name {
+    display: inline-block;
+    min-width: 0;
+    color: #f1f3f7;
+    font-size: 13px;
+    font-weight: 650;
+    line-height: 1.2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    letter-spacing: 0;
+  }
+  .match-row .team-a .match-team-identity { justify-content: flex-end; }
+  .match-row .team-b .match-team-identity { justify-content: flex-start; }
+  .wow-header .match-team-identity { width: 100%; }
+  .wow-header > .match-team-identity:first-child { justify-content: flex-start; }
+  .wow-header > .match-team-identity:last-child { justify-content: flex-end; flex-direction: row-reverse; }
+  .wow-header .match-team-name { font-size: 12px; }
+  .match-row .match-team-name { font-size: 12px; }
+  @media (max-width: 768px) {
+    .match-team-identity { gap: 6px; }
+    .match-team-name { font-size: 11px; }
+    .match-row .team-a .match-team-identity { justify-content: flex-end; }
+    .match-row .team-b .match-team-identity { justify-content: flex-start; }
+    .wow-header .match-team-name { font-size: 10px; }
+    .wow-header .match-team-identity { gap: 4px; }
+  }
+
+
+  /* ===== MATCH HEADER: TRUE LEFT / CENTER / RIGHT ALIGNMENT ===== */
+  .wow-header {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important;
+    align-items: center !important;
+    width: 100%;
+    gap: 8px !important;
+  }
+  .wow-header > .match-team-identity:first-child {
+    grid-column: 1;
+    justify-self: start;
+    justify-content: flex-start !important;
+    flex-direction: row !important;
+    width: auto !important;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .wow-header > .wow-score {
+    grid-column: 2;
+    justify-self: center;
+    text-align: center;
+    white-space: nowrap;
+    margin: 0;
+  }
+  .wow-header > .match-team-identity:last-child {
+    grid-column: 3;
+    justify-self: end;
+    justify-content: flex-end !important;
+    flex-direction: row-reverse !important;
+    width: auto !important;
+    max-width: 100%;
+    min-width: 0;
+    text-align: right;
+  }
+  .wow-header .match-team-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 768px) {
+    .wow-header {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important;
+      gap: 5px !important;
+    }
+    .wow-header > .match-team-identity:first-child { justify-self: start; }
+    .wow-header > .match-team-identity:last-child { justify-self: end; }
+    .wow-header .match-team-name { max-width: 24vw; }
+    .wow-header .match-team-logo { flex-shrink: 0; }
+    .wow-header > .wow-score { font-size: 17px !important; }
+  }
 
 </style>
 </head>
@@ -863,6 +1254,19 @@ function teamDisplay(id, opts = {}) {
   if (!t) return `<span style="color:#6b7482">—</span>`;
   return teamChipHtml(t.name, t.color || "#f5a623", t.logo || "🎯", !!opts.compact);
 }
+
+function teamMatchLogo(id) {
+  const t = teamObj(id);
+  if (!t) {
+    return `<span class="match-team-identity"><span class="match-team-logo missing" title="TBD">?</span><span class="match-team-name">TBD</span></span>`;
+  }
+  const logo = t.logo || "🎯";
+  const logoHtml = isImageLogo(logo)
+    ? `<img src="${logo}" alt="${escapeHtml(t.name)}" />`
+    : `<span class="match-team-emoji">${escapeHtml(logo)}</span>`;
+  return `<span class="match-team-identity" title="${escapeHtml(t.name)}"><span class="match-team-logo" aria-hidden="true" style="--team-color:${t.color || '#f5a623'}">${logoHtml}</span><span class="match-team-name">${escapeHtml(t.name)}</span></span>`;
+}
+
 function teamDisplayText(id) {
   const t = teamObj(id);
   if (!t) return "—";
@@ -1896,8 +2300,8 @@ function renderMatches(t) {
 function renderWOWCard(t, m) {
   const aName = m.teamA ? teamName(m.teamA) : "TBD";
   const bName = m.teamB ? teamName(m.teamB) : "TBD";
-  const aChip = m.teamA ? teamChipHtml(aName, teamColor(m.teamA), teamLogo(m.teamA), true) : `<span style="color:#666;">TBD</span>`;
-  const bChip = m.teamB ? teamChipHtml(bName, teamColor(m.teamB), teamLogo(m.teamB), true) : `<span style="color:#666;">TBD</span>`;
+  const aChip = teamMatchLogo(m.teamA);
+  const bChip = teamMatchLogo(m.teamB);
   let playerHTML = "";
   if (m.playerStats && m.playerStats.length > 0) {
     const aP = m.playerStats.filter(p => p.teamId === m.teamA);
@@ -1924,18 +2328,18 @@ function renderH2HMatch(t, m) {
       <select class="ko-select admin-only" onchange="updateKOTeam('${t.id}','${m.id}','A',this.value)">${opts}</select>
       <span style="color:#6b7482">vs</span>
       <select class="ko-select admin-only" onchange="updateKOTeam('${t.id}','${m.id}','B',this.value)">${opts}</select>
-      <span class="viewer-only">${m.teamA ? teamDisplay(m.teamA) : 'TBD'} vs ${m.teamB ? teamDisplay(m.teamB) : 'TBD'}</span>
+      <span class="viewer-only" style="display:inline-flex;align-items:center;gap:10px;">${teamMatchLogo(m.teamA)} <span style="color:#8a94a6">VS</span> ${teamMatchLogo(m.teamB)}</span>
     </div>`;
   }
   const matchTitle = m.name ? m.name : (m.matchNo ? "M" + m.matchNo : "R" + m.round);
   return `<div class="match-row"><span style="min-width:40px; font-size:11px; color:#8a94a6">${matchTitle}</span>
-    <span class="team-a ${aWin ? "win" : ""}">${m.teamA ? teamDisplay(m.teamA, {compact:true}) : "—"}</span>
+    <span class="team-a ${aWin ? "win" : ""}">${teamMatchLogo(m.teamA)}</span>
     <div class="score-inputs" style="display:flex; align-items:center; gap:4px;">
       <input type="number" min="0" value="${m.scoreA||0}" ${!m.teamA||!m.teamB?"disabled":""} onchange="updateScore('${t.id}','${m.id}','A',this.value)" />
       <span style="color:#6b7482">:</span>
       <input type="number" min="0" value="${m.scoreB||0}" ${!m.teamA||!m.teamB?"disabled":""} onchange="updateScore('${t.id}','${m.id}','B',this.value)" />
     </div>
-    <span class="team-b ${bWin ? "win" : ""}">${m.teamB ? teamDisplay(m.teamB, {compact:true}) : "—"}</span>
+    <span class="team-b ${bWin ? "win" : ""}">${teamMatchLogo(m.teamB)}</span>
   </div>`;
 }
 
@@ -2610,7 +3014,7 @@ renderTeams = function () {
       <div class="tc-cap"><b>C</b><span>${escapeHtml(cap)}</span></div>
       <div class="tc-act admin-only"><button class="edit-btn" onclick="editTeam('${t.id}')" title="Edit">✏️</button><button class="del" onclick="remove('teams','${t.id}')" title="Delete">✕</button></div>
       <div class="tc-logo">${isImageLogo(logo) ? `<img src="${logo}" alt="">` : `<span>${logo}</span>`}</div>
-      <div class="tc-name">${escapeHtml(t.name)}</div>
+      <div class="tcard-name">${escapeHtml(t.name)}</div>
       <div class="tc-tag" style="background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(0,0,0,.15)),${c};color:${contrastColor(c)}">${escapeHtml(tag)}</div>
     </div>`;
   };
@@ -2656,6 +3060,103 @@ renderPlayers = function () {
   $('#list-players').innerHTML = db.players.length ? '<div class="player-grid">' + db.players.map(card).join('') + '</div>' : '<div class="empty">No players yet.</div>';
 };
 renderAll();
+</script>
+<script>
+/* ===== TOURNAMENTS grouped by name -> seasons ===== */
+const openTG = new Set();
+window.toggleTournGroup = function (card) {
+  const k = card.dataset.g; card.classList.toggle('open');
+  card.classList.contains('open') ? openTG.add(k) : openTG.delete(k);
+};
+applyTournFilter = function () {
+  const q = ($('#tf-q')?.value || '').toLowerCase(), s = $('#tf-s')?.value || '';
+  $$('#list-tournaments .tourn-group-card').forEach(g => {
+    const nameHit = !q || g.dataset.g.toLowerCase().includes(q);
+    let any = false;
+    g.querySelectorAll('.tourn-season-row').forEach(r => {
+      const ok = (!s || r.querySelector('.badge')?.textContent.trim() === s) && (nameHit || r.textContent.toLowerCase().includes(q));
+      r.style.display = ok ? '' : 'none'; if (ok) any = true;
+    });
+    g.style.display = any ? '' : 'none';
+    if ((q || s) && any) g.classList.add('open');
+  });
+};
+window.applyTournFilter = applyTournFilter;
+renderTournaments = function () {
+  const el = $('#list-tournaments');
+  if (!db.tournaments.length) { el.innerHTML = '<div class="empty">No tournaments yet. Create one!</div>'; return; }
+  const groups = {}, num = s => parseInt((s || '').replace(/\D/g, '')) || 0;
+  db.tournaments.forEach(t => { const k = (t.name || 'Untitled').trim(); (groups[k] = groups[k] || []).push(t); });
+  el.innerHTML = Object.keys(groups).map(n => {
+    const list = groups[n].sort((a, b) => num(b.season) - num(a.season) || (b.date || '').localeCompare(a.date || ''));
+    const live = list.some(t => t.status === 'ongoing');
+    return `<div class="tourn-group-card ${openTG.has(n) ? 'open' : ''}" data-g="${escapeHtml(n)}">
+      <div class="tourn-group-header" onclick="toggleTournGroup(this.parentNode)"><span>${live ? '🔴 ' : '🏆 '}${escapeHtml(n)}</span><span class="tg-meta">${list.length} season${list.length > 1 ? 's' : ''} <i class="tg-arrow">▾</i></span></div>
+      <div class="tourn-season-list">${list.map(t => `<div class="tourn-season-row" onclick="openTournament('${t.id}')"><span class="tsr-season">${escapeHtml(t.season) || '—'}</span><div class="tsr-meta"><span>${FORMAT_LABEL[t.format] || t.format}${t.mode === 'wow' ? ' · WOW' : ''}</span><span>${t.date || '—'}</span>${statusBadge(t.status)}</div>${t.winner ? `<span class="tsr-winner">🏆 ${escapeHtml(t.winner)}</span>` : ''}</div>`).join('')}</div>
+    </div>`;
+  }).join('');
+  applyTournFilter();
+};
+
+/* ===== STANDINGS: P (played) W D L ===== */
+renderH2HStandingsTable = function (stats) {
+  return `<table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>Diff</th><th>Pts</th></tr>
+  ${stats.map((s, i) => `<tr><td>${i + 1}</td><td>${teamDisplay(s.teamId, { compact: true })}</td><td>${s.W + s.D + s.L}</td><td>${s.W}</td><td>${s.D}</td><td>${s.L}</td><td>${s.diff > 0 ? '+' + s.diff : s.diff}</td><td><strong style="color:#f5a623">${s.pts}</strong></td></tr>`).join('')}</table>`;
+};
+renderWOWStandingsTable = function (t, stats, stageFilter) {
+  stats.forEach(s => {
+    let f = 0, a = 0;
+    t.matches.filter(m => (m.stage === stageFilter || (!m.stage && t.format !== 'group_knockout' && t.format !== 'league_knockout')) && m.teamA && m.teamB && (m.teamA === s.teamId || m.teamB === s.teamId))
+      .forEach(m => { if (m.teamA === s.teamId) { f += m.scoreA || 0; a += m.scoreB || 0; } else { f += m.scoreB || 0; a += m.scoreA || 0; } });
+    s.scoreFor = f; s.scoreAgainst = a; s.scoreDiff = f - a;
+  });
+  return `<table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>+/-</th><th>DIF</th><th>Pts</th></tr>
+  ${stats.map((s, i) => `<tr><td>${i + 1}</td><td>${teamDisplay(s.teamId, { compact: true })}</td><td>${s.W + s.D + s.L}</td><td>${s.W}</td><td>${s.D}</td><td>${s.L}</td><td>${s.scoreFor}-${s.scoreAgainst}</td><td>${s.scoreDiff > 0 ? '+' + s.scoreDiff : s.scoreDiff}</td><td><strong style="color:#f5a623">${s.pts}</strong></td></tr>`).join('')}</table>`;
+};
+renderAll();
+</script>
+<script>
+/* ===== Auto-fit team names (shrink font only if the name would not fit on one line) ===== */
+(function () {
+  let timer = null;
+  const BOXES = '.match-row .team-a, .match-row .team-b, .wow-header, .wow-modal-score-row, #standings-section, #kills-section .table-wrap';
+  function fit() {
+    const groups = new Map();
+    $$('.team-chip').forEach(c => {
+      if (c.closest('#page-teams')) return;
+      c.style.fontSize = '';
+      let box = c.closest(BOXES) || c.parentElement;
+      while (box && getComputedStyle(box).display === 'inline') box = box.parentElement;
+      if (!box) return;
+      if (!groups.has(box)) groups.set(box, []);
+      groups.get(box).push(c);
+    });
+    groups.forEach((chips, box) => {
+      if (!box.clientWidth) return;
+      const base = chips.map(c => parseFloat(getComputedStyle(c).fontSize));
+      let d = 0;
+      while (box.scrollWidth > box.clientWidth + 1 && d < 8) {
+        d += 0.5;
+        chips.forEach((c, i) => { c.style.fontSize = Math.max(7.5, base[i] - d) + 'px'; });
+      }
+    });
+  }
+  const run = () => { clearTimeout(timer); timer = setTimeout(fit, 30); };
+  new MutationObserver(run).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  addEventListener('resize', run);
+  document.addEventListener('click', run);
+  run();
+})();
+</script>
+<script>
+// mobile: hide Admin/Login pill while scrolling down, show on scroll up
+(function () {
+  let y = 0; const a = document.getElementById('auth-status');
+  window.addEventListener('scroll', () => {
+    if (innerWidth > 768) { a.style.transform = ''; return; }
+    const c = scrollY; a.style.transform = (c > y && c > 40) ? 'translateY(-70px)' : ''; y = c;
+  }, { passive: true });
+})();
 </script>
 </body>
 </html>
