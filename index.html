@@ -793,6 +793,27 @@ body.is-admin .viewer-only{display:none}
     .wow-header > .wow-score { font-size: 17px !important; }
   }
 
+
+  /* ===== UI TWEAKS: bigger player photos + rounded-square match logos (no side gaps) ===== */
+  .player-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+  .pc-av { padding: 28px 0 8px; }
+  .pc-av img, .pc-ph { width: 96px; height: 96px; border-width: 3px; font-size: 44px; }
+  .pc-name { font-size: 14px; }
+  .pc-id { font-size: 12px; }
+  @media (max-width: 768px) {
+    .player-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .pc-av { padding: 26px 0 6px; }
+    .pc-av img, .pc-ph { width: 86px; height: 86px; font-size: 38px; }
+    .pc-name { font-size: 12px; padding: 0 4px 5px; }
+    .pc-id { font-size: 11px; padding: 5px 2px; }
+  }
+  .match-team-logo { border-radius: 14px; border-width: 2px; }
+  .match-team-logo img { padding: 0; object-fit: cover; border-radius: 0; }
+  .wow-header .match-team-logo { width: 60px; height: 60px; flex-basis: 60px; border-radius: 15px; }
+  @media (max-width: 768px) {
+    .match-team-logo { border-radius: 12px; }
+    .wow-header .match-team-logo { width: 52px; height: 52px; flex-basis: 52px; border-radius: 13px; }
+  }
 </style>
 </head>
 <body>
