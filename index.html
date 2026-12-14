@@ -1184,7 +1184,7 @@ function save() {
 function isImageLogo(logo) { return typeof logo === 'string' && logo.startsWith('data:image'); }
 function pickLogo(emoji) { currentLogo = emoji; updateLogoUI(); }
 function clearLogoImage() { if (isImageLogo(currentLogo)) { currentLogo = "🎯"; updateLogoUI(); } }
-function handleLogoUpload(input) { processImageUpload(input, 128, (dataUrl) => { currentLogo = dataUrl; updateLogoUI(); }); }
+function handleLogoUpload(input) { processImageUpload(input, 256, (dataUrl) => { currentLogo = dataUrl; updateLogoUI(); }); }
 function updateLogoUI() {
   const preview = $("#logo-preview");
   const placeholder = $("#logo-placeholder");
@@ -1201,7 +1201,7 @@ function updateLogoUI() {
   updateTeamPreview();
 }
 
-function handlePlayerAvatarUpload(input) { processImageUpload(input, 96, (dataUrl) => { currentPlayerAvatar = dataUrl; updatePlayerAvatarUI(); }); }
+function handlePlayerAvatarUpload(input) { processImageUpload(input, 256, (dataUrl) => { currentPlayerAvatar = dataUrl; updatePlayerAvatarUI(); }); }
 function updatePlayerAvatarUI() {
   const preview = $("#player-avatar-preview");
   const placeholder = $("#player-avatar-placeholder");
@@ -1220,19 +1220,35 @@ function processImageUpload(input, maxSize, callback) {
   const file = input.files && input.files[0];
   if (!file) return;
   if (!file.type.startsWith('image/')) return alert('Please select an image file.');
-  if (file.size > 5 * 1024 * 1024) return alert('Image is too large. Please pick a file under 5MB.');
-  
+  if (file.size > 10 * 1024 * 1024) return alert('Image is too large. Please pick a file under 10MB.');
+
   const reader = new FileReader();
   reader.onload = function(e) {
     const img = new Image();
     img.onload = function() {
-      const canvas = document.createElement('canvas');
-      canvas.width = maxSize; canvas.height = maxSize;
-      const ctx = canvas.getContext('2d');
       const minDim = Math.min(img.width, img.height);
-      ctx.drawImage(img, (img.width - minDim)/2, (img.height - minDim)/2, minDim, minDim, 0, 0, maxSize, maxSize);
-      let dataUrl = canvas.toDataURL('image/png');
-      if (dataUrl.length > 30000) dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      // Never upscale: use the smaller of target size and the source's own size
+      const size = Math.max(64, Math.min(maxSize, minDim));
+      const sx = (img.width - minDim) / 2, sy = (img.height - minDim) / 2;
+      const draw = (whiteBg) => {
+        const c = document.createElement('canvas');
+        c.width = size; c.height = size;
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        if (whiteBg) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size); }
+        ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
+        return c;
+      };
+      // Keep Firestore doc small (1MB limit): PNG if small enough, else high-quality JPEG
+      const limit = Math.round(maxSize * maxSize * 0.55);
+      let dataUrl = draw(false).toDataURL('image/png');
+      if (dataUrl.length > limit) {
+        const jc = draw(true);
+        dataUrl = jc.toDataURL('image/jpeg', 0.92);
+        if (dataUrl.length > limit) dataUrl = jc.toDataURL('image/jpeg', 0.82);
+        if (dataUrl.length > limit) dataUrl = jc.toDataURL('image/jpeg', 0.7);
+      }
       callback(dataUrl);
     };
     img.onerror = function() { alert('Could not read that image.'); };
