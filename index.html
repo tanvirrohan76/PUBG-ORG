@@ -830,6 +830,16 @@ body.is-admin .viewer-only{display:none}
   .rank-team-emoji { font-size: 18px; line-height: 1; }
 
   .sd-field select { width: 100%; }
+
+  /* ===== Champion stars on logos ===== */
+  .star-wrap { position: relative; display: inline-flex; flex-shrink: 0; vertical-align: middle; }
+  .logo-stars { position: absolute; left: 50%; top: 0; transform: translate(-50%, -68%); color: #ffd24a; line-height: 1; white-space: nowrap; letter-spacing: -1px; pointer-events: none; z-index: 3; text-shadow: 0 0 2px #000, 0 1px 2px rgba(0,0,0,.9); font-size: 10px; }
+  .sw-sm .logo-stars { font-size: 8px; transform: translate(-50%, -62%); }
+  .sw-md .logo-stars { font-size: 10px; }
+  .sw-lg .logo-stars { font-size: 14px; transform: translate(-50%, -72%); }
+  .tc-logo { position: relative; }
+  .tc-logo.has-stars { height: 128px; padding-top: 36px; }
+  .tc-logo .logo-stars { top: 20px; font-size: 16px; transform: translate(-50%, 0); }
 </style>
 </head>
 <body>
@@ -1300,7 +1310,8 @@ function teamChipHtml(name, color, logo, compact) {
   const textColor = contrastColor(color);
   const isImg = isImageLogo(logo);
   const logoHtml = isImg ? `<img src="${logo}" class="team-logo-img" alt="" />` : `<span class="team-logo-emoji">${logo || '🎯'}</span>`;
-  return `<span class="${compact ? 'team-chip compact' : 'team-chip'}" style="background:${color}; color:${textColor};">${logoHtml}<span class="tc-name">${escapeHtml(name)}</span></span>`;
+  const chipTeam = db.teams.find(x => x.name === name);
+  return `<span class="${compact ? 'team-chip compact' : 'team-chip'}" style="background:${color}; color:${textColor};">${withStars(logoHtml, chipTeam, 'sw-sm', 3)}<span class="tc-name">${escapeHtml(name)}</span></span>`;
 }
 function teamDisplay(id, opts = {}) {
   const t = teamObj(id);
@@ -1308,12 +1319,27 @@ function teamDisplay(id, opts = {}) {
   return teamChipHtml(t.name, t.color || "#f5a623", t.logo || "🎯", !!opts.compact);
 }
 
+// ⭐ Titles: one star per completed tournament the team won (same rule as Hall of Fame)
+function teamStarCount(tm) {
+  if (typeof tm === 'string') tm = teamObj(tm);
+  if (!tm) return 0;
+  return db.tournaments.filter(t => t.status === 'completed' && t.winner && t.winner === tm.name).length;
+}
+function starsSpan(tm, max) {
+  const n = teamStarCount(tm);
+  if (!n) return '';
+  return `<span class="logo-stars" title="${n} title${n > 1 ? 's' : ''}">${n <= (max || 3) ? '★'.repeat(n) : '★' + n}</span>`;
+}
+function withStars(innerHtml, tm, cls, max) {
+  const st = starsSpan(tm, max);
+  return st ? `<span class="star-wrap ${cls || ''}">${innerHtml}${st}</span>` : innerHtml;
+}
 function teamLogoOnly(id) {
   const t = teamObj(id);
   if (!t) return `<span style="color:#6b7482">—</span>`;
   const logo = t.logo || "🎯";
   const inner = isImageLogo(logo) ? `<img src="${logo}" alt="${escapeHtml(t.name)}" />` : `<span class="rank-team-emoji">${escapeHtml(logo)}</span>`;
-  return `<span class="rank-team-logo" title="${escapeHtml(t.name)}" style="--team-color:${t.color || '#f5a623'}">${inner}</span>`;
+  return withStars(`<span class="rank-team-logo" title="${escapeHtml(t.name)}" style="--team-color:${t.color || '#f5a623'}">${inner}</span>`, t, 'sw-md', 3);
 }
 function teamMatchLogo(id) {
   const t = teamObj(id);
@@ -1324,7 +1350,7 @@ function teamMatchLogo(id) {
   const logoHtml = isImageLogo(logo)
     ? `<img src="${logo}" alt="${escapeHtml(t.name)}" />`
     : `<span class="match-team-emoji">${escapeHtml(logo)}</span>`;
-  return `<span class="match-team-identity" title="${escapeHtml(t.name)}"><span class="match-team-logo" aria-hidden="true" style="--team-color:${t.color || '#f5a623'}">${logoHtml}</span><span class="match-team-name">${escapeHtml(t.name)}</span></span>`;
+  return `<span class="match-team-identity" title="${escapeHtml(t.name)}">${withStars(`<span class="match-team-logo" aria-hidden="true" style="--team-color:${t.color || '#f5a623'}">${logoHtml}</span>`, t, 'sw-lg', 5)}<span class="match-team-name">${escapeHtml(t.name)}</span></span>`;
 }
 
 function teamDisplayText(id) {
@@ -1859,7 +1885,7 @@ function renderTeams() {
       <td>${teamDisplay(t.id)}</td>
       <td>${escapeHtml(t.tag) || "—"}</td>
       <td>${t.captainId ? escapeHtml(playerName(t.captainId)) : "—"}</td>
-      <td>${isImageLogo(t.logo) ? `<img src="${t.logo}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;vertical-align:middle;border:1px solid #2a3340;" />` : `<span style="font-size:22px;">${t.logo || '🎯'}</span>`}</td>
+      <td>${withStars(isImageLogo(t.logo) ? `<img src="${t.logo}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;vertical-align:middle;border:1px solid #2a3340;" />` : `<span style="font-size:22px;">${t.logo || '🎯'}</span>`, t, 'sw-md', 3)}</td>
       <td><span style="display:inline-block;width:24px;height:24px;border-radius:50%;background:${t.color || '#f5a623'};border:2px solid #222a36;vertical-align:middle;"></span></td>
       <td class="admin-only" style="white-space:nowrap;">
         <button class="edit-btn" onclick="editTeam('${t.id}')" title="Edit">✏️</button>
@@ -2355,7 +2381,8 @@ function renderHall() {
         const team = db.teams.find(x => x.name === t.winner);
         const color = team?.color || '#f5a623';
         const logoHtml = team ? (isImageLogo(team.logo) ? `<img src="${team.logo}" style="width:32px;height:32px;border-radius:8px;object-fit:cover;" />` : `<span style="font-size:26px;">${team.logo}</span>`) : `<span style="font-size:26px;">🏆</span>`;
-        return `<div class="archive-row" onclick="openTournament('${t.id}')">${logoHtml}
+        const logoStarHtml = team ? withStars(logoHtml, team, 'sw-md', 3) : logoHtml;
+        return `<div class="archive-row" onclick="openTournament('${t.id}')">${logoStarHtml}
           <div style="flex:1; min-width:0;">
             <div style="font-weight:600; margin-bottom:2px;">${escapeHtml(t.name)}${t.season ? ` · ${escapeHtml(t.season)}` : ''}</div>
             <div style="font-size:12px; color:#8a94a6;">${FORMAT_LABEL[t.format] || t.format}${t.mode === 'wow' ? ' · WOW' : ''} · ${t.date || '—'}${t.prize ? ' · ' + escapeHtml(t.prize) : ''}</div>
@@ -2415,6 +2442,22 @@ function renderTournamentDetail() {
 function updateTournament(id, field, value) { if (!currentUser) return alert("Admin only!"); const t = db.tournaments.find(x => x.id === id); if (!t) return; t[field] = value; save(); renderTournamentDetail(); }
 function deleteTournament(id) { if (!currentUser) return alert("Admin only!"); if (!confirm("Delete this tournament?")) return; db.tournaments = db.tournaments.filter(t => t.id !== id); currentTournamentId = null; save(); showPage("tournaments"); }
 
+// Knockout stage labels: Final / Semi Final 1, 2 / Quarter Final 1-4 ... (counted from the last round)
+function koRoundName(t, m, short) {
+  if (!t || !m) return null;
+  if (m.name) return m.name;
+  if (m.stage !== 'knockout' && !(t.format === 'knockout' && !m.stage)) return null;
+  const pool = t.matches.filter(x => x.stage === 'knockout' || (t.format === 'knockout' && !x.stage));
+  const maxR = Math.max(...pool.map(x => x.round));
+  const fromEnd = maxR - m.round;
+  const long = ['Final', 'Semi Final', 'Quarter Final', 'Round of 16', 'Round of 32'];
+  const abbr = ['Final', 'SF', 'QF', 'R16', 'R32'];
+  const base = (short ? abbr : long)[fromEnd];
+  if (!base) return (short ? 'R' : 'Round ') + m.round;
+  const same = pool.filter(x => x.round === m.round);
+  if (same.length < 2) return base;
+  return base + (short ? '' : ' ') + (same.indexOf(m) + 1);
+}
 function renderMatches(t) {
   const el = $("#matches-section");
   const getMatchUI = (m) => t.mode === 'wow' ? renderWOWCard(t, m) : renderH2HMatch(t, m);
@@ -2472,7 +2515,7 @@ function renderWOWCard(t, m) {
       <div>${bP.map(wowRowH).join("")}</div>
     </div>`;
   } else playerHTML = `<p class="small" style="text-align:center; color:#666; padding:10px 0;">${m.teamA && m.teamB ? 'No player stats added yet.' : 'Waiting for teams...'}</p>`;
-  const matchTitle = m.name ? m.name : (m.matchNo ? 'Match ' + m.matchNo : 'Round ' + m.round);
+  const matchTitle = koRoundName(t, m) || (m.name ? m.name : (m.matchNo ? 'Match ' + m.matchNo : 'Round ' + m.round));
   return `<div class="wow-match-card"><div class="wow-vs">${matchTitle}${m.group ? ' (Grp ' + m.group + ')' : ''}</div>
     <div class="wow-header">${aChip}<span class="wow-score">${m.scoreA || 0} <span>-</span> ${m.scoreB || 0}</span>${bChip}</div>
     ${playerHTML}
@@ -2485,14 +2528,14 @@ function renderH2HMatch(t, m) {
   const bWin = m.winner && m.winner === m.teamB;
   if ((t.format === "group_knockout" || t.format === "league_knockout") && m.stage === 'knockout' && (!m.teamA || !m.teamB)) {
     const opts = `<option value="">TBD</option>` + t.teamIds.map(id => `<option value="${id}">${teamDisplayText(id)}</option>`).join("");
-    return `<div class="match-row"><span style="min-width:40px; font-size:11px; color:#8a94a6">${m.name || 'R'+m.round}</span>
+    return `<div class="match-row"><span style="min-width:40px; font-size:11px; color:#8a94a6">${koRoundName(t, m, true) || m.name || 'R'+m.round}</span>
       <select class="ko-select admin-only" onchange="updateKOTeam('${t.id}','${m.id}','A',this.value)">${opts}</select>
       <span style="color:#6b7482">vs</span>
       <select class="ko-select admin-only" onchange="updateKOTeam('${t.id}','${m.id}','B',this.value)">${opts}</select>
       <span class="viewer-only" style="display:inline-flex;align-items:center;gap:10px;">${teamMatchLogo(m.teamA)} <span style="color:#8a94a6">VS</span> ${teamMatchLogo(m.teamB)}</span>
     </div>`;
   }
-  const matchTitle = m.name ? m.name : (m.matchNo ? "M" + m.matchNo : "R" + m.round);
+  const matchTitle = koRoundName(t, m, true) || (m.name ? m.name : (m.matchNo ? "M" + m.matchNo : "R" + m.round));
   return `<div class="match-row"><span style="min-width:40px; font-size:11px; color:#8a94a6">${matchTitle}</span>
     <span class="team-a ${aWin ? "win" : ""}">${teamMatchLogo(m.teamA)}</span>
     <div class="score-inputs" style="display:flex; align-items:center; gap:4px;">
@@ -2820,7 +2863,7 @@ function openWOWMatch(tid, mid) {
     <label>Kills<input type="number" min="0" class="wow-kills" data-player="${p.id}" data-name="${escapeHtml(p.name)}" data-team="${teamId}" value="${getStat(p.id,'kills')}" /></label>
     <label>Assists<input type="number" min="0" class="wow-assists" value="${getStat(p.id,'assists')}" /></label>
     <label>Damage<input type="number" min="0" class="wow-damage" value="${getStat(p.id,'damage')}" /></label></div></div>`;
-  $("#modal-title").textContent = `${m.name ? m.name : (m.matchNo ? 'Match ' + m.matchNo : 'Round ' + m.round)} — WOW Mode`;
+  $("#modal-title").textContent = `${koRoundName(t, m) || (m.name ? m.name : (m.matchNo ? 'Match ' + m.matchNo : 'Round ' + m.round))} — WOW Mode`;
   $("#modal-body").innerHTML = `
     <div class="wow-modal-score-row">
       <span style="text-align:right;">${teamChipHtml(teamName(m.teamA), teamColor(m.teamA), teamLogo(m.teamA), true)}</span>
@@ -3115,15 +3158,49 @@ window.copyStandings = function () {
   else if (t.format === 'knockout' || t.format === 'tvt') t.matches.filter(m => m.teamA && m.teamB).forEach(m => L.push(`${teamName(m.teamA)} ${m.scoreA || 0} - ${m.scoreB || 0} ${teamName(m.teamB)}`));
   else h2h(standingsH2H(t, 'league'));
   if (t.winner) L.push('', '👑 Champion: ' + t.winner);
-  const txt = L.join('\n');
+  copyText(L.join('\n'));
+};
+function copyText(txt) {
   const fallback = () => { const a = document.createElement('textarea'); a.value = txt; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); toast('📋 Copied!'); } catch (e) { prompt('Copy:', txt); } a.remove(); };
   if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast('📋 Copied!')).catch(fallback); else fallback();
+}
+
+// Copy matches / fixtures (for WhatsApp / Discord / Facebook)
+window.copyMatches = function () {
+  const t = db.tournaments.find(x => x.id === currentTournamentId); if (!t) return;
+  const L = [`🏆 ${t.name}${t.season ? ' · ' + t.season : ''}`, `📅 Matches${t.date ? ' · ' + t.date : ''}`, ''];
+  const title = m => koRoundName(t, m) || (m.name ? m.name : (m.matchNo ? 'Match ' + m.matchNo : 'Round ' + m.round));
+  const line = m => {
+    const a = m.teamA ? teamName(m.teamA) : 'TBD', b = m.teamB ? teamName(m.teamB) : 'TBD';
+    const played = m.winner !== null && m.winner !== undefined;
+    return played ? `${title(m)}: ${a} ${m.scoreA || 0} - ${m.scoreB || 0} ${b} ✅` : `${title(m)}: ${a} 🆚 ${b}`;
+  };
+  const rounds = list => { const r = {}; list.forEach(m => { (r[m.round] = r[m.round] || []).push(m); }); return Object.keys(r).sort((x, y) => x - y).flatMap(k => r[k]); };
+  if (t.format === 'br') {
+    t.matches.forEach(m => {
+      if (m.results && m.results.length) {
+        const top = m.results.slice().sort((a, b) => ((b.kills || 0) * (t.config.killPoints || 1) + (b.placementPts || 0)) - ((a.kills || 0) * (t.config.killPoints || 1) + (a.placementPts || 0))).slice(0, 3)
+          .map(r => `${teamName(r.teamId)} (${(r.kills || 0) * (t.config.killPoints || 1) + (r.placementPts || 0)})`).join(', ');
+        L.push(`Match ${m.matchNo}: ${top} ✅`);
+      } else L.push(`Match ${m.matchNo}: not played yet`);
+    });
+  } else if (t.format === 'group_knockout' || t.format === 'league_knockout') {
+    const s1 = t.matches.filter(m => m.stage !== 'knockout'), s2 = t.matches.filter(m => m.stage === 'knockout');
+    if (t.format === 'group_knockout') {
+      L.push('GROUP STAGE');
+      [...new Set(s1.map(m => m.group))].sort().forEach(g => { L.push('', 'Group ' + g); s1.filter(m => m.group === g).forEach(m => L.push(line(m))); });
+    } else { L.push('LEAGUE STAGE'); s1.forEach(m => L.push(line(m))); }
+    if (s2.length) { L.push('', 'KNOCKOUT STAGE'); rounds(s2).forEach(m => L.push(line(m))); }
+  } else if (t.format === 'knockout') rounds(t.matches).forEach(m => L.push(line(m)));
+  else t.matches.forEach(m => L.push(line(m)));
+  if (t.winner) L.push('', '👑 Champion: ' + t.winner);
+  copyText(L.join('\n'));
 };
 const _rtd = renderTournamentDetail;
 renderTournamentDetail = function () {
   _rtd();
   const meta = document.querySelector('#tournament-detail .detail-header .meta');
-  if (meta) meta.insertAdjacentHTML('afterend', `<div class="actions" style="margin-bottom:10px"><button class="btn small ghost" onclick="copyStandings()">📋 Copy Standings</button></div>`);
+  if (meta) meta.insertAdjacentHTML('afterend', `<div class="actions" style="margin-bottom:10px"><button class="btn small ghost" onclick="copyStandings()">📋 Copy Standings</button> <button class="btn small ghost" onclick="copyMatches()">📋 Copy Matches</button></div>`);
 };
 
 // Dashboard: live / next tournament + top killers
@@ -3184,7 +3261,7 @@ renderTeams = function () {
     return `<div class="team-card2" style="--tc:${c}">
       <div class="tc-cap"><b>C</b><span>${escapeHtml(cap)}</span></div>
       <div class="tc-act admin-only"><button class="edit-btn" onclick="editTeam('${t.id}')" title="Edit">✏️</button><button class="del" onclick="remove('teams','${t.id}')" title="Delete">✕</button></div>
-      <div class="tc-logo">${isImageLogo(logo) ? `<img src="${logo}" alt="">` : `<span>${logo}</span>`}</div>
+      <div class="tc-logo${teamStarCount(t) ? ' has-stars' : ''}">${isImageLogo(logo) ? `<img src="${logo}" alt="">` : `<span>${logo}</span>`}${starsSpan(t, 5)}</div>
       <div class="tcard-name">${escapeHtml(t.name)}</div>
       <div class="tc-tag" style="background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(0,0,0,.15)),${c};color:${contrastColor(c)}">${escapeHtml(tag)}</div>
     </div>`;
