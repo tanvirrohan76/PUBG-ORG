@@ -2804,8 +2804,8 @@ function openBRMatch(tid, mid) {
         return `<tr>
           <td>${teamDisplay(id, {compact:true})}</td>
           <td><input type="number" min="1" max="${t.teamIds.length}" data-team="${id}" data-field="position" value="${r.position || ''}" onchange="onBRPositionChange(this)" style="width:60px;" /></td>
-          <td><input type="number" min="0" data-team="${id}" data-field="kills" value="${r.kills||0}" /></td>
-          <td><input type="number" min="0" data-team="${id}" data-field="placementPts" value="${pts}" /></td>
+          <td><input type="number" min="0" data-team="${id}" data-field="kills" value="${r.kills||''}" placeholder="0" /></td>
+          <td><input type="number" min="0" data-team="${id}" data-field="placementPts" value="${pts||''}" placeholder="0" /></td>
         </tr>`;
       }).join("")}
     </table>
@@ -2841,7 +2841,7 @@ function onBRPositionChange(input) {
   const pts = (window.__brPlacementPoints && window.__brPlacementPoints[pos - 1]) || 0;
   const row = input.closest('tr');
   const ptsInput = row.querySelector('input[data-field="placementPts"]');
-  if (ptsInput) ptsInput.value = pts;
+  if (ptsInput) ptsInput.value = pts || '';
 }
 window.onBRPositionChange = onBRPositionChange;
 
@@ -2860,16 +2860,16 @@ function openWOWMatch(tid, mid) {
   if (aPlayers.length === 0 || bPlayers.length === 0) return alert("No players found in the squad for this match.");
   const getStat = (pid, f) => { const s = m.playerStats?.find(s => s.playerId === pid); return s ? (s[f] || 0) : 0; };
   const wowInputRow = (p, teamId) => `<div class="wow-player-input-group"><div class="wow-pname">${playerDisplay(p.id)}</div><div class="wow-stat-inputs">
-    <label>Kills<input type="number" min="0" class="wow-kills" data-player="${p.id}" data-name="${escapeHtml(p.name)}" data-team="${teamId}" value="${getStat(p.id,'kills')}" /></label>
-    <label>Assists<input type="number" min="0" class="wow-assists" value="${getStat(p.id,'assists')}" /></label>
-    <label>Damage<input type="number" min="0" class="wow-damage" value="${getStat(p.id,'damage')}" /></label></div></div>`;
+    <label>Kills<input type="number" min="0" class="wow-kills" data-player="${p.id}" data-name="${escapeHtml(p.name)}" data-team="${teamId}" value="${getStat(p.id,'kills')||''}" placeholder="0" /></label>
+    <label>Assists<input type="number" min="0" class="wow-assists" value="${getStat(p.id,'assists')||''}" placeholder="0" /></label>
+    <label>Damage<input type="number" min="0" class="wow-damage" value="${getStat(p.id,'damage')||''}" placeholder="0" /></label></div></div>`;
   $("#modal-title").textContent = `${koRoundName(t, m) || (m.name ? m.name : (m.matchNo ? 'Match ' + m.matchNo : 'Round ' + m.round))} — WOW Mode`;
   $("#modal-body").innerHTML = `
     <div class="wow-modal-score-row">
       <span style="text-align:right;">${teamChipHtml(teamName(m.teamA), teamColor(m.teamA), teamLogo(m.teamA), true)}</span>
-      <input type="number" id="wow-scoreA" value="${m.scoreA}" />
+      <input type="number" id="wow-scoreA" value="${m.scoreA||''}" placeholder="0" />
       <span style="text-align:center; flex:0;"> - </span>
-      <input type="number" id="wow-scoreB" value="${m.scoreB}" />
+      <input type="number" id="wow-scoreB" value="${m.scoreB||''}" placeholder="0" />
       <span>${teamChipHtml(teamName(m.teamB), teamColor(m.teamB), teamLogo(m.teamB), true)}</span>
     </div>
     <div class="wow-modal-players">
@@ -3405,6 +3405,13 @@ renderAll();
     const c = scrollY; a.style.transform = (c > y && c > 40) ? 'translateY(-70px)' : ''; y = c;
   }, { passive: true });
 })();
+</script>
+<script>
+// modal number inputs: select existing value on focus so typing replaces it
+document.addEventListener('focusin', e => {
+  const el = e.target;
+  if (el.tagName === 'INPUT' && el.type === 'number' && el.closest('#modal')) setTimeout(() => { try { el.select(); } catch (_) {} }, 0);
+});
 </script>
 </body>
 </html>
