@@ -1089,6 +1089,7 @@ let currentUser = null;
 let currentTournamentId = null;
 let currentDetailTab = 'matches';
 let isDataLoaded = false;
+let cloudReady = false; // true only after real cloud data (or a server-confirmed empty db) arrived
 
 // For Editing
 let currentLogo = "🎯";
@@ -1161,6 +1162,8 @@ $("#login-submit-btn").onclick = () => {
 function loadData() {
   isDataLoaded = true;
   firestore.collection("pubg_data").doc("main").onSnapshot((doc) => {
+    if (!doc.exists && doc.metadata.fromCache) { toast("Waiting for cloud connection…"); return; }
+    cloudReady = true;
     if (doc.exists) {
       db = doc.data();
       if (!db.teams) db.teams = [];
@@ -1180,7 +1183,8 @@ function loadData() {
     } else {
       const localData = localStorage.getItem("pubg_db_v3");
       if (localData && currentUser) {
-        if (confirm("No cloud data found. Upload your local data to the cloud?")) {
+        let info = ""; try { const d = JSON.parse(localData); info = ` (${(d.teams||[]).length} teams, ${(d.players||[]).length} players, ${(d.tournaments||[]).length} tournaments)`; } catch (e) {}
+        if (confirm("The cloud is confirmed EMPTY. Upload the local copy from this browser" + info + " to the cloud? Only do this if you are sure it is the latest data.")) {
           db = JSON.parse(localData);
           save();
         }
@@ -1196,6 +1200,7 @@ function loadData() {
 
 function save() {
   if (!currentUser) return alert("You are in View Only mode. Please login as Admin to save changes.");
+  if (!cloudReady) return alert("Cloud data has not loaded yet, so nothing was saved (this protects your data). Check your internet, wait for the data to load, then try again.");
   firestore.collection("pubg_data").doc("main").set(db)
     .then(() => { localStorage.setItem("pubg_db_v3", JSON.stringify(db)); toast("✅ Saved"); })
     .catch(e => {
@@ -2093,7 +2098,7 @@ function seasonTeamCountOptions(map) {
 }
 
 function autoComputeSeasonDetails(t) {
-  const auto = { champion:'', runnersUp:'', tableTopper:'', tableBottom:'', mostRoundWinTotal:'', mostRoundLossTotal:'', mostRoundWinSingle:'', mostRoundLossSingle:'', mvp:'', topAssaulter:'', bestSupportive:'', bestAnchor:'', loneWolf:'', highestKillsSingle:'' };
+  const auto = { champion:'', runnersUp:'', tableTopper:'', tableBottom:'', mostRoundWinTotal:'', mostRoundLossTotal:'', mostRoundWinSingle:'', mostRoundLossSingle:'', mvp:'', topAssaulter:'', bestSupportive:'', bestAnchor:'', loneWolf:'', highestKillsSingle:'', mostExpensive:'' };
   if (t.winner) auto.champion = t.winner;
   try {
     let stats = [];
@@ -2128,6 +2133,7 @@ function autoComputeSeasonDetails(t) {
     (m.results || []).forEach(r => { if ((r.kills || 0) > hi.k) hi = { k: r.kills, n: teamName(r.teamId) }; });
   });
   if (hi.k > 0) auto.highestKillsSingle = `${hi.n} (${hi.k})`;
+  if (t.auction) { const top = (t.auction.pool || []).filter(x => x.status === 'sold').sort((x, y) => y.price - x.price)[0]; if (top) auto.mostExpensive = `${playerName(top.pid)} (${top.price} ${t.auction.currency} → ${teamName(top.teamId)})`; }
   const rt = seasonRoundTotals(t);
   if (t.format !== 'br') { auto.mostRoundWinTotal = seasonTeamCountOptions(rt.pf).auto; auto.mostRoundLossTotal = seasonTeamCountOptions(rt.pa).auto; }
   const sm = seasonSingleMatchTeam(t);
@@ -2148,7 +2154,7 @@ function getSeasonDetails(t) {
     mostRoundLossTotal: m.mostRoundLossTotal || a.mostRoundLossTotal, mostRoundLossSingle: m.mostRoundLossSingle || a.mostRoundLossSingle,
     mvp: m.mvp || a.mvp, topAssaulter: m.topAssaulter || a.topAssaulter, bestSupportive: m.bestSupportive || a.bestSupportive,
     bestAnchor: m.bestAnchor || a.bestAnchor, loneWolf: m.loneWolf || a.loneWolf,
-    highestKillsSingle: m.highestKillsSingle || a.highestKillsSingle, lowestKillsSingle: m.lowestKillsSingle || ''
+    highestKillsSingle: m.highestKillsSingle || a.highestKillsSingle, lowestKillsSingle: m.lowestKillsSingle || '', mostExpensive: m.mostExpensive || a.mostExpensive
   };
 }
 
@@ -2271,7 +2277,7 @@ function renderSeasonRecordsSection() {
               <div class="season-detail-grid">
                 <div><h5>🏆 Champions</h5>${row('Champion', d.champion)}${row('Runners Up', d.runnersUp)}</div>
                 <div><h5>📊 Team Records</h5>${row('Table Topper', d.tableTopper)}${row('Table Bottom', d.tableBottom)}${row('Most Round Win (Total)', d.mostRoundWinTotal)}${row('Most Round Win (Single)', d.mostRoundWinSingle)}${row('Most Round Loss (Total)', d.mostRoundLossTotal)}${row('Most Round Loss (Single)', d.mostRoundLossSingle)}</div>
-                <div><h5>🌟 Individual Records</h5>${row('MVP', d.mvp)}${row('Top Assaulter', d.topAssaulter)}${row('Best Supportive', d.bestSupportive)}${row('Best Anchor', d.bestAnchor)}${row('Lone Wolf', d.loneWolf)}${row('Highest Kills (Single)', d.highestKillsSingle)}${row('Lowest Kills (Single)', d.lowestKillsSingle)}</div>
+                <div><h5>🌟 Individual Records</h5>${row('MVP', d.mvp)}${row('Top Assaulter', d.topAssaulter)}${row('Best Supportive', d.bestSupportive)}${row('Best Anchor', d.bestAnchor)}${row('Lone Wolf', d.loneWolf)}${row('Highest Kills (Single)', d.highestKillsSingle)}${row('Lowest Kills (Single)', d.lowestKillsSingle)}${d.mostExpensive ? row('Most Expensive Player', d.mostExpensive) : ''}</div>
               </div>
               <div class="season-teams-section"><h5>👥 Teams & Squads</h5><div class="season-teams-list">${teamChips || '<em style="color:#6b7482; font-size:12px;">No teams</em>'}</div></div>
             </div>
@@ -3257,9 +3263,8 @@ const _rtm = renderTeams;
 renderTeams = function () {
   _rtm();
   const card = t => {
-    const c = t.color || '#f5a623', logo = t.logo || '🎯', cap = t.captainId ? playerName(t.captainId) : '—', tag = (t.tag || t.name.slice(0, 4)).toUpperCase();
+    const c = t.color || '#f5a623', logo = t.logo || '🎯', tag = (t.tag || t.name.slice(0, 4)).toUpperCase();
     return `<div class="team-card2" style="--tc:${c}">
-      <div class="tc-cap"><b>C</b><span>${escapeHtml(cap)}</span></div>
       <div class="tc-act admin-only"><button class="edit-btn" onclick="editTeam('${t.id}')" title="Edit">✏️</button><button class="del" onclick="remove('teams','${t.id}')" title="Delete">✕</button></div>
       <div class="tc-logo${teamStarCount(t) ? ' has-stars' : ''}">${isImageLogo(logo) ? `<img src="${logo}" alt="">` : `<span>${logo}</span>`}${starsSpan(t, 5)}</div>
       <div class="tcard-name">${escapeHtml(t.name)}</div>
@@ -3412,6 +3417,326 @@ document.addEventListener('focusin', e => {
   const el = e.target;
   if (el.tagName === 'INPUT' && el.type === 'number' && el.closest('#modal')) setTimeout(() => { try { el.select(); } catch (_) {} }, 0);
 });
+</script>
+<script>
+/* ===== PLAYERS AUCTION ===== */
+const AUC_CATS = ['A', 'B', 'C', 'D'], AUC_CUR = ['Point', 'Dollar', 'BDT', 'UC'];
+function aucOf() { const t = db.tournaments.find(x => x.id === currentTournamentId); return t && t.auction ? [t, t.auction] : [null, null]; }
+function aucDo(fn) { if (!currentUser) return alert('Admin only!'); const [t, a] = aucOf(); if (!a) return; fn(t, a); save(); renderTournamentDetail(); }
+const aucMoney = (a, n) => `${n} ${a.currency}`;
+function aucNew(t) {
+  const w = {}; t.teamIds.forEach(id => w[id] = 1000);
+  return { status: 'setup', currency: 'Point', squadSize: 5, step: 50, base: { A: 300, B: 200, C: 100, D: 50 }, wallets: w, leave: {}, newCap: {}, cats: {}, exclude: {}, pool: [], owners: {}, current: null, log: [] };
+}
+// category = past-season performance (kills + assists/2 + damage/250), top 25% A, next 25% B, next 25% C, rest D
+function aucAutoCats(ids, exceptId) {
+  const sc = {};
+  db.tournaments.forEach(t => { if (t.id === exceptId) return; (t.matches || []).forEach(m => (m.playerStats || []).forEach(p => { sc[p.playerId] = (sc[p.playerId] || 0) + (p.kills || 0) + (p.assists || 0) * .5 + (p.damage || 0) / 250; })); });
+  const ranked = ids.filter(i => sc[i] > 0).sort((a, b) => sc[b] - sc[a]), n = ranked.length, cat = {};
+  ranked.forEach((id, i) => { cat[id] = i < n * .25 ? 'A' : i < n * .5 ? 'B' : i < n * .75 ? 'C' : 'D'; });
+  ids.forEach(i => { cat[i] = cat[i] || 'D'; });
+  return cat;
+}
+function aucOwners(t, a) {
+  const o = {};
+  t.teamIds.forEach(tid => { const tm = db.teams.find(x => x.id === tid); o[tid] = a.leave[tid] ? (a.newCap[tid] || '') : (tm ? tm.captainId || '' : ''); });
+  return o;
+}
+function aucPoolIds(t, a) {
+  const blocked = new Set(Object.values(aucOwners(t, a)).filter(Boolean));
+  return db.players.map(p => p.id).filter(id => !blocked.has(id) && !a.exclude[id]);
+}
+function aucTeamState(t, a, tid) {
+  const sold = a.pool.filter(x => x.status === 'sold' && x.teamId === tid), owner = a.owners[tid] || '';
+  const count = sold.length + (owner ? 1 : 0), spent = sold.reduce((s, x) => s + x.price, 0);
+  return { sold, owner, count, spent, left: (+a.wallets[tid] || 0) - spent, slots: a.squadSize - count };
+}
+function aucMinBase(a) { const v = AUC_CATS.map(c => +a.base[c] || 0).filter(x => x > 0); return v.length ? Math.min(...v) : 0; }
+function aucCanBid(t, a, tid, amt) { const s = aucTeamState(t, a, tid); return s.slots > 0 && s.left - amt >= (s.slots - 1) * aucMinBase(a); }
+function aucNextBid(a) { const e = a.pool.find(x => x.pid === a.current.pid); return a.current.teamId ? a.current.bid + (+a.step || 1) : (+a.base[e.cat] || 0); }
+
+window.aucSet = (k, v) => aucDo((t, a) => { a[k] = k === 'currency' ? v : Math.max(1, +v || 1); });
+window.aucBaseSet = (c, v) => aucDo((t, a) => { a.base[c] = Math.max(0, +v || 0); });
+window.aucWallet = (tid, v) => aucDo((t, a) => { a.wallets[tid] = Math.max(0, +v || 0); });
+window.aucLeave = (tid, on) => aucDo((t, a) => { a.leave[tid] = on; if (!on) delete a.newCap[tid]; });
+window.aucNewCap = (tid, pid) => aucDo((t, a) => { a.newCap[tid] = pid; });
+window.aucCat = (pid, c) => aucDo((t, a) => { a.cats[pid] = c; });
+window.aucExcl = (pid, off) => aucDo((t, a) => { a.exclude[pid] = off; });
+window.aucStart = () => aucDo((t, a) => {
+  const ids = aucPoolIds(t, a), owners = aucOwners(t, a);
+  const need = t.teamIds.reduce((s, tid) => s + a.squadSize - (owners[tid] ? 1 : 0), 0);
+  if (a.squadSize < 2) return alert('Squad size must be at least 2.');
+  if (ids.length < need) return alert(`Pool has ${ids.length} players but ${need} are needed to fill all squads.`);
+  const auto = aucAutoCats(ids, t.id);
+  a.pool = ids.map(pid => ({ pid, cat: a.cats[pid] || auto[pid], status: 'pool', teamId: '', price: 0 }));
+  a.owners = owners; a.current = null; a.log = []; a.status = 'live';
+});
+window.aucNext = pid => aucDo((t, a) => {
+  if (a.current) return;
+  let e = pid ? a.pool.find(x => x.pid === pid && x.status === 'pool') : null;
+  if (!e) for (const c of AUC_CATS) { const l = a.pool.filter(x => x.status === 'pool' && x.cat === c); if (l.length) { e = l[Math.floor(Math.random() * l.length)]; break; } }
+  if (!e) return toast('No players left in the pool');
+  a.current = { pid: e.pid, bid: 0, teamId: '' };
+});
+window.aucBid = tid => aucDo((t, a) => {
+  if (!a.current || a.current.teamId === tid) return;
+  const amt = aucNextBid(a); if (!aucCanBid(t, a, tid, amt)) return;
+  a.current.bid = amt; a.current.teamId = tid;
+});
+window.aucSold = () => aucDo((t, a) => {
+  const c = a.current; if (!c || !c.teamId) return alert('No bid yet.');
+  const e = a.pool.find(x => x.pid === c.pid); e.status = 'sold'; e.teamId = c.teamId; e.price = c.bid;
+  a.log.push({ pid: e.pid, teamId: e.teamId, price: e.price }); a.current = null;
+});
+window.aucUnsold = () => aucDo((t, a) => { const c = a.current; if (!c) return; a.pool.find(x => x.pid === c.pid).status = 'unsold'; a.current = null; });
+window.aucUndo = () => aucDo((t, a) => { if (a.current) { a.current.bid = 0; a.current.teamId = ''; } });
+window.aucUndoSale = () => aucDo((t, a) => { if (a.current || !a.log.length) return; const l = a.log.pop(), e = a.pool.find(x => x.pid === l.pid); if (e) { e.status = 'pool'; e.teamId = ''; e.price = 0; } });
+window.aucReauction = () => aucDo((t, a) => { a.pool.forEach(x => { if (x.status === 'unsold') x.status = 'pool'; }); });
+window.aucReset = () => { if (confirm('Reset the auction and go back to setup? All sold players will be cleared.')) aucDo((t, a) => { a.status = 'setup'; a.pool = []; a.current = null; a.log = []; }); };
+window.aucFinish = () => aucDo((t, a) => {
+  if (t.teamIds.some(tid => aucTeamState(t, a, tid).slots > 0) && !confirm('Some squads are not full. Finish anyway?')) return;
+  t.teamSquads = {};
+  t.teamIds.forEach(tid => {
+    const s = aucTeamState(t, a, tid);
+    t.teamSquads[tid] = [...(s.owner ? [s.owner] : []), ...s.sold.map(x => x.pid)];
+    if (a.leave[tid] && a.newCap[tid]) { const tm = db.teams.find(x => x.id === tid); if (tm) tm.captainId = a.newCap[tid]; }
+  });
+  a.current = null; a.status = 'done';
+});
+window.aucCopy = () => {
+  const [t, a] = aucOf(); if (!a) return;
+  const L = [`🔨 Players Auction — ${t.name}${t.season ? ' · ' + t.season : ''}`, ''];
+  t.teamIds.forEach(tid => {
+    const s = aucTeamState(t, a, tid); L.push(`${teamName(tid)} (${aucMoney(a, s.left)} left)`);
+    if (s.owner) L.push(`  👑 ${playerName(s.owner)} (Owner)`);
+    s.sold.forEach(x => L.push(`  • ${playerName(x.pid)} [${x.cat}] — ${aucMoney(a, x.price)}`)); L.push('');
+  });
+  const un = a.pool.filter(x => x.status !== 'sold'); if (un.length) L.push('Unsold: ' + un.map(x => playerName(x.pid)).join(', '));
+  copyText(L.join('\n'));
+};
+
+function aucSetupHtml(t, a) {
+  const owners = aucOwners(t, a), ids = aucPoolIds(t, a), auto = aucAutoCats(ids, t.id);
+  const inp = (v, fn) => `<input type="number" min="0" value="${v}" onchange="${fn}(this.value)" />`;
+  const teams = t.teamIds.map(tid => {
+    const tm = db.teams.find(x => x.id === tid), origin = tm && tm.captainId;
+    const caps = db.players.filter(p => p.id !== origin).map(p => `<option value="${p.id}" ${a.newCap[tid] === p.id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('');
+    return `<div class="auc-row">${teamDisplay(tid, { compact: true })}<label>Wallet <input type="number" min="0" value="${a.wallets[tid] || 0}" onchange="aucWallet('${tid}',this.value)" /></label>
+      <label class="small">👑 ${origin ? escapeHtml(playerName(origin)) : 'No owner'} <input type="checkbox" ${a.leave[tid] ? 'checked' : ''} onchange="aucLeave('${tid}',this.checked)" /> goes to pool</label>
+      ${a.leave[tid] ? `<select onchange="aucNewCap('${tid}',this.value)"><option value="">— New captain (optional) —</option>${caps}</select>` : ''}</div>`;
+  }).join('');
+  const pool = db.players.filter(p => !Object.values(owners).includes(p.id)).map(p => {
+    const off = !!a.exclude[p.id], c = a.cats[p.id] || auto[p.id] || 'D';
+    return `<div class="auc-row"><label><input type="checkbox" ${off ? '' : 'checked'} onchange="aucExcl('${p.id}',!this.checked)" /> ${playerDisplay(p.id, 'sm')}</label>
+      <select onchange="aucCat('${p.id}',this.value)" ${off ? 'disabled' : ''}>${AUC_CATS.map(x => `<option ${x === c ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`;
+  }).join('');
+  return `<div class="auc-grid">
+    <label>Currency <select onchange="aucSet('currency',this.value)">${AUC_CUR.map(c => `<option ${c === a.currency ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+    <label>Squad size (with owner) ${inp(a.squadSize, "aucSet.bind(null,'squadSize')")}</label>
+    <label>Bid step ${inp(a.step, "aucSet.bind(null,'step')")}</label></div>
+    <h4>Base price</h4><div class="auc-grid">${AUC_CATS.map(c => `<label>${c} <input type="number" min="0" value="${a.base[c]}" onchange="aucBaseSet('${c}',this.value)" /></label>`).join('')}</div>
+    <h4>Teams</h4>${teams}
+    <h4>Player pool (${ids.length}) <span class="small">— category from past seasons, you can change it</span></h4>${pool || '<div class="empty">No players.</div>'}
+    <div class="actions" style="margin-top:14px"><button class="btn" onclick="aucStart()">🔨 Start Auction</button></div>`;
+}
+function aucTeamsTable(t, a) {
+  return `<div class="auc-teams">${t.teamIds.map(tid => {
+    const s = aucTeamState(t, a, tid);
+    return `<div class="auc-row">${teamDisplay(tid, { compact: true })}<span><b>${aucMoney(a, s.left)}</b> left · ${s.count}/${a.squadSize}</span>
+      <div class="small" style="width:100%">${s.owner ? '👑 ' + escapeHtml(playerName(s.owner)) : ''}${s.sold.map(x => ` · ${escapeHtml(playerName(x.pid))} <b>${x.price}</b>`).join('')}</div></div>`;
+  }).join('')}</div>`;
+}
+function aucLiveHtml(t, a, admin) {
+  const c = a.current, e = c && a.pool.find(x => x.pid === c.pid);
+  const rem = a.pool.filter(x => x.status === 'pool'), un = a.pool.filter(x => x.status === 'unsold');
+  let top;
+  if (e) {
+    const nb = aucNextBid(a);
+    top = `<div class="auc-card"><div class="auc-cat">${e.cat}</div>${playerDisplay(e.pid)}<div class="small">Base ${aucMoney(a, a.base[e.cat])}</div>
+      <div class="auc-bid">${c.teamId ? aucMoney(a, c.bid) : 'No bid yet'}</div>${c.teamId ? `<div>Leading: ${teamDisplay(c.teamId, { compact: true })}</div>` : ''}
+      ${admin ? `<div class="auc-bids">${t.teamIds.map(tid => `<button class="btn small" ${aucCanBid(t, a, tid, nb) && c.teamId !== tid ? '' : 'disabled'} onclick="aucBid('${tid}')">${escapeHtml(teamName(tid))}<br>${nb}</button>`).join('')}</div>
+      <div class="actions"><button class="btn small" onclick="aucSold()">✅ Sold</button><button class="btn small ghost" onclick="aucUndo()">↩ Reset bid</button><button class="btn small danger" onclick="aucUnsold()">Unsold</button></div>` : ''}</div>`;
+  } else {
+    top = `<div class="auc-card"><div class="small">${rem.length} in pool · ${un.length} unsold · ${a.pool.length - rem.length - un.length} sold</div>
+      ${admin ? `<div class="actions">${rem.length ? '<button class="btn" onclick="aucNext()">🎲 Next Player</button>' : ''}${un.length ? '<button class="btn small ghost" onclick="aucReauction()">♻ Re-auction unsold</button>' : ''}<button class="btn small" onclick="aucFinish()">🏁 Finish Auction</button>${a.log.length ? '<button class="btn small ghost" onclick="aucUndoSale()">↩ Undo last sale</button>' : ''}</div>` : '<div class="empty">Waiting for the next player…</div>'}</div>`;
+  }
+  const chips = admin && !e && rem.length ? `<h4>Pick a specific player</h4><div class="auc-chips">${rem.map(x => `<button class="btn small ghost" onclick="aucNext('${x.pid}')">${x.cat} · ${escapeHtml(playerName(x.pid))}</button>`).join('')}</div>` : '';
+  return top + chips + '<h4>Teams</h4>' + aucTeamsTable(t, a) + (admin ? '<div class="actions" style="margin-top:12px"><button class="btn small danger" onclick="aucReset()">Reset auction</button></div>' : '');
+}
+function aucHtml(t) {
+  const a = t.auction, admin = !!currentUser && !window.__aucViewer;
+  if (a.status === 'setup') return admin ? aucSetupHtml(t, a) : '<div class="empty">Auction has not started yet. This page updates live.</div>' + aucTeamsTable(t, a);
+  const last = a.log.slice(-5).reverse().map(l => `<div class="auc-sale">🔨 <b>${escapeHtml(playerName(l.pid))}</b> → ${escapeHtml(teamName(l.teamId))} <span class="small">${aucMoney(a, l.price)}</span></div>`).join('');
+  const sales = last ? `<h4>Recent sales</h4>${last}` : '';
+  const share = admin ? '<div class="actions" style="margin-bottom:10px"><button class="btn small ghost" onclick="aucShare()">📺 Copy viewer link</button></div>' : '';
+  if (a.status === 'live') return share + (window.__aucViewer ? '' : '<h4>🔨 Live Auction</h4>') + aucLiveHtml(t, a, admin) + sales;
+  return share + `<h4>🏁 Auction Result</h4>${aucTeamsTable(t, a)}<div class="actions" style="margin-top:12px"><button class="btn small ghost" onclick="aucCopy()">📋 Copy Auction Result</button></div>`;
+}
+
+(function () {
+  const css = document.createElement('style');
+  css.textContent = `.auc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:10px}.auc-grid label,.auc-row label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#9aa0aa}
+  .auc-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)}.auc-row input[type=number]{width:90px}.auc-row select{max-width:100%}
+  .auc-card{background:#161a22;border:1px solid #222a36;border-radius:14px;padding:16px;text-align:center;margin-bottom:12px;position:relative}.auc-cat{position:absolute;top:10px;right:12px;background:#f5a623;color:#000;font-weight:800;border-radius:8px;padding:2px 10px}
+  .auc-bid{font-size:28px;font-weight:800;color:#f5a623;margin:8px 0}.auc-bids{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin:12px 0}.auc-chips{display:flex;flex-wrap:wrap;gap:6px}`;
+  document.head.appendChild(css);
+  // squad method selector in the create-tournament form
+  const form = $('#form-tournament'), ms = $('#mode-select');
+  ms.insertAdjacentHTML('afterend', '<select name="squadMethod" id="squad-method"><option value="manual">Squads: Manual</option><option value="auction">Squads: Auction</option></select>');
+  const area = () => $('#squad-selection-area');
+  $('#squad-method').onchange = e => { area().style.display = e.target.value === 'auction' ? 'none' : ''; };
+  const old = form.onsubmit;
+  form.onsubmit = function (e) {
+    const auction = form.squadMethod.value === 'auction', before = db.tournaments.length;
+    if (auction) {
+      for (const cb of $$('#team-select input.team-cb:checked')) {
+        const tm = db.teams.find(x => x.id === cb.value), box = tm && tm.captainId && document.querySelector(`.squad-player-${tm.id}[value="${tm.captainId}"]`);
+        if (!box) { e.preventDefault(); return alert('Auction needs a captain (owner) for every team.'); }
+        document.querySelectorAll(`.squad-player-${tm.id}`).forEach(x => { x.checked = (x === box); });
+      }
+    }
+    old.call(this, e);
+    area().style.display = '';
+    if (auction && db.tournaments.length > before) {
+      const t = db.tournaments[db.tournaments.length - 1]; t.auction = aucNew(t); save();
+      currentTournamentId = t.id; currentDetailTab = 'auction'; renderTournamentDetail(); showPage('tournament-detail');
+    }
+  };
+  // Auction tab inside tournament detail
+  const _rtdA = renderTournamentDetail;
+  renderTournamentDetail = function () {
+    _rtdA();
+    const t = db.tournaments.find(x => x.id === currentTournamentId), root = $('#tournament-detail');
+    if (!t || !t.auction || !root) return;
+    const on = currentDetailTab === 'auction';
+    root.querySelector('.detail-tabs').insertAdjacentHTML('beforeend', `<button class="tab-btn ${on ? 'active' : ''}" onclick="switchDetailTab('auction')">🔨 Auction</button>`);
+    root.insertAdjacentHTML('beforeend', `<div id="tab-auction" class="tab-content ${on ? 'active' : ''}">${aucHtml(t)}</div>`);
+  };
+  const _ot = openTournament;
+  openTournament = function (id) {
+    _ot(id);
+    const t = db.tournaments.find(x => x.id === id);
+    if (t && t.auction && t.auction.status !== 'done') { currentDetailTab = 'auction'; renderTournamentDetail(); }
+  };
+})();
+// Next Season: Manual / Auction squads
+(function () {
+  const _on = openNextSeasonModal;
+  openNextSeasonModal = function (tid) {
+    _on(tid);
+    const box = document.querySelector('#modal-body .team-select'); if (!box) return;
+    box.insertAdjacentHTML('beforebegin', '<div class="field-row" style="margin:10px 0"><label>Squads</label><select id="next-squad-method"><option value="manual">Manual (pick players)</option><option value="auction">🔨 Auction (players auction)</option></select></div>');
+    document.getElementById('next-squad-method').onchange = e => { $('#next-season-squad-area').style.display = e.target.value === 'auction' ? 'none' : ''; };
+    const oldSave = $('#modal-save').onclick;
+    $('#modal-save').onclick = function (ev) {
+      const auction = document.getElementById('next-squad-method').value === 'auction';
+      if (auction) {
+        for (const cb of $$('.next-season-team-cb:checked')) {
+          const tm = db.teams.find(x => x.id === cb.value), own = tm && tm.captainId && document.querySelector(`.next-squad-player-${tm.id}[value="${tm.captainId}"]`);
+          if (!own) return alert('Auction needs a captain (owner) for every team.');
+          document.querySelectorAll(`.next-squad-player-${tm.id}`).forEach(x => { x.checked = (x === own); });
+        }
+      }
+      window.__aucNext = auction;
+      try { return oldSave.call(this, ev); } finally { window.__aucNext = false; }
+    };
+  };
+  const _ens = executeNextSeason;
+  executeNextSeason = function (...args) {
+    const before = db.tournaments.length; _ens.apply(this, args);
+    if (window.__aucNext && db.tournaments.length > before) {
+      const t = db.tournaments[db.tournaments.length - 1]; t.auction = aucNew(t); save();
+      currentTournamentId = t.id; currentDetailTab = 'auction'; renderTournamentDetail();
+    }
+  };
+})();
+// Matches stay locked until the auction is finished
+(function () {
+  const _r = renderTournamentDetail;
+  renderTournamentDetail = function () {
+    _r();
+    const t = db.tournaments.find(x => x.id === currentTournamentId), m = document.getElementById('tab-matches');
+    if (t && t.auction && t.auction.status !== 'done' && m) m.insertAdjacentHTML('afterbegin', '<div class="auc-card" style="text-align:left">⏳ <b>Auction pending</b> — match results open after the auction is finished.</div>');
+  };
+  const _w = openWOWMatch;
+  openWOWMatch = function (tid, mid) {
+    const t = db.tournaments.find(x => x.id === tid);
+    if (t && t.auction && t.auction.status !== 'done') return alert('Finish the auction first. Squads are not ready yet.');
+    return _w.apply(this, arguments);
+  };
+})();
+renderAll();
+</script>
+<script>
+/* ===== VIEWER-ONLY LIVE AUCTION PAGE  (link: ...#auction=<tournamentId>) ===== */
+(function () {
+  const css = document.createElement('style');
+  css.textContent = `body.auc-viewer aside{display:none!important}body.auc-viewer main{max-width:760px;margin:0 auto;width:100%}
+  .auc-live-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;font-weight:800;font-size:18px}
+  .auc-live-head .live{color:#ff4d4d;font-size:13px;animation:aucPulse 1.4s infinite}@keyframes aucPulse{50%{opacity:.35}}
+  .auc-sale{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.07)}body.auc-viewer .auc-bid{font-size:40px}`;
+  document.head.appendChild(css);
+  window.aucShare = () => { const [t] = aucOf(); if (t) copyText(location.href.split('#')[0] + '#auction=' + t.id); };
+  function route() {
+    const m = location.hash.match(/^#auction=(.+)$/); if (!m) return false;
+    const t = db.tournaments.find(x => x.id === m[1]); if (!t || !t.auction) return false;
+    window.__aucViewer = true; document.body.classList.add('auc-viewer');
+    currentTournamentId = t.id; currentDetailTab = 'auction';
+    return true;
+  }
+  const _rtd = renderTournamentDetail;
+  renderTournamentDetail = function () {
+    _rtd();
+    if (!window.__aucViewer) return;
+    const t = db.tournaments.find(x => x.id === currentTournamentId), root = $('#tournament-detail');
+    if (!t || !t.auction || !root) return;
+    root.innerHTML = `<div class="auc-live-head"><span>🔨 ${escapeHtml(t.name)}${t.season ? ' · ' + escapeHtml(t.season) : ''}</span><span class="live">● LIVE</span></div>` + aucHtml(t);
+  };
+  const _ra = renderAll;
+  renderAll = function () {
+    if (route()) { _ra(); showPage('tournament-detail'); } else _ra();
+  };
+  window.addEventListener('hashchange', () => { if (db.tournaments.length) renderAll(); });
+})();
+renderAll();
+</script>
+<script>
+/* ===== BACKUP / RESTORE + size warning ===== */
+(function () {
+  const dash = document.querySelector('#page-dashboard'); if (!dash) return;
+  const bar = document.createElement('div'); bar.className = 'actions admin-only'; bar.style.cssText = 'margin-bottom:12px;flex-wrap:wrap;gap:8px';
+  bar.innerHTML = '<button class="btn small ghost" onclick="bkDownload()">⬇ Backup</button><button class="btn small ghost" onclick="document.getElementById(\'bk-file\').click()">⬆ Restore file</button><button class="btn small ghost" onclick="bkLocal()">🕘 Restore local copy</button><input type="file" id="bk-file" accept=".json,application/json" style="display:none" onchange="bkFile(this)">';
+  dash.insertBefore(bar, dash.firstChild);
+})();
+const bkInfo = d => `${(d.teams || []).length} teams, ${(d.players || []).length} players, ${(d.tournaments || []).length} tournaments`;
+function bkDownload() {
+  const txt = JSON.stringify(db), a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+  a.download = 'pubg-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000); toast(`⬇ ${bkInfo(db)} · ${Math.round(txt.length / 1024)} KB of 1024 KB`);
+}
+function bkApply(d) {
+  if (!currentUser) return alert('Admin only!');
+  if (!d || !Array.isArray(d.teams) || !Array.isArray(d.players) || !Array.isArray(d.tournaments)) return alert('This is not a valid backup.');
+  if (!confirm(`Replace current data (${bkInfo(db)}) with this backup (${bkInfo(d)})?`)) return;
+  db = d; save(); renderAll();
+}
+function bkFile(inp) {
+  const f = inp.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { try { bkApply(JSON.parse(r.result)); } catch (e) { alert('Could not read that file.'); } inp.value = ''; };
+  r.readAsText(f);
+}
+function bkLocal() {
+  const s = localStorage.getItem('pubg_db_v3'); if (!s) return alert('No local copy found in this browser.');
+  try { bkApply(JSON.parse(s)); } catch (e) { alert('The local copy is damaged.'); }
+}
+const _saveBk = save;
+save = function () {
+  const n = JSON.stringify(db).length;
+  if (n > 900000) toast('⚠ Data is ' + Math.round(n / 1024) + ' KB, close to the 1024 KB cloud limit');
+  return _saveBk.apply(this, arguments);
+};
 </script>
 </body>
 </html>
