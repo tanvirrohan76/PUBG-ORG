@@ -3563,14 +3563,30 @@ function aucLiveHtml(t, a, admin) {
   const chips = admin && !e && rem.length ? `<h4>Pick a specific player</h4><div class="auc-chips">${rem.map(x => `<button class="btn small ghost" onclick="aucNext('${x.pid}')">${x.cat} · ${escapeHtml(playerName(x.pid))}</button>`).join('')}</div>` : '';
   return top + chips + '<h4>Teams</h4>' + aucTeamsTable(t, a) + (admin ? '<div class="actions" style="margin-top:12px"><button class="btn small danger" onclick="aucReset()">Reset auction</button></div>' : '');
 }
+function aucPlayerList(t, a) {
+  let rows;
+  if (a.pool.length) rows = a.pool.map(x => ({ pid: x.pid, cat: x.cat, status: x.status, teamId: x.teamId, price: x.price }));
+  else { const ids = aucPoolIds(t, a), auto = aucAutoCats(ids, t.id); rows = ids.map(pid => ({ pid, cat: a.cats[pid] || auto[pid] || 'D', status: 'pool', price: 0 })); }
+  const nowPid = a.current && a.current.pid, rank = { pool: 0, unsold: 1, sold: 2 };
+  const body = AUC_CATS.map(c => {
+    const l = rows.filter(r => r.cat === c).sort((x, y) => (rank[x.status] - rank[y.status]) || (y.price - x.price));
+    if (!l.length) return '';
+    const sold = l.filter(r => r.status === 'sold').length;
+    return `<div class="auc-cathead"><b>Category ${c}</b><span class="small">Base ${aucMoney(a, a.base[c])} · ${sold}/${l.length} sold</span></div>` + l.map(r => {
+      const stat = r.pid === nowPid ? '🔨 On auction now' : r.status === 'sold' ? `${aucMoney(a, r.price)} → ${escapeHtml(teamName(r.teamId))}` : r.status === 'unsold' ? 'Unsold' : `Base ${aucMoney(a, a.base[c])}`;
+      return `<div class="auc-prow">${playerDisplay(r.pid, 'sm')}<span class="auc-pstat ${r.pid === nowPid ? 'now' : r.status}">${stat}</span></div>`;
+    }).join('');
+  }).join('');
+  return body ? `<details open class="auc-plist"><summary><b>Players &amp; Prices</b></summary>${body}</details>` : '';
+}
 function aucHtml(t) {
   const a = t.auction, admin = !!currentUser && !window.__aucViewer;
-  if (a.status === 'setup') return admin ? aucSetupHtml(t, a) : '<div class="empty">Auction has not started yet. This page updates live.</div>' + aucTeamsTable(t, a);
+  if (a.status === 'setup') return admin ? aucSetupHtml(t, a) : '<div class="empty">Auction has not started yet. This page updates live.</div>' + aucTeamsTable(t, a) + aucPlayerList(t, a);
   const last = a.log.slice(-5).reverse().map(l => `<div class="auc-sale">🔨 <b>${escapeHtml(playerName(l.pid))}</b> → ${escapeHtml(teamName(l.teamId))} <span class="small">${aucMoney(a, l.price)}</span></div>`).join('');
   const sales = last ? `<h4>Recent sales</h4>${last}` : '';
   const share = admin ? '<div class="actions" style="margin-bottom:10px"><button class="btn small ghost" onclick="aucShare()">📺 Copy viewer link</button></div>' : '';
-  if (a.status === 'live') return share + (window.__aucViewer ? '' : '<h4>🔨 Live Auction</h4>') + aucLiveHtml(t, a, admin) + sales;
-  return share + `<h4>🏁 Auction Result</h4>${aucTeamsTable(t, a)}<div class="actions" style="margin-top:12px"><button class="btn small ghost" onclick="aucCopy()">📋 Copy Auction Result</button></div>`;
+  if (a.status === 'live') return share + (window.__aucViewer ? '' : '<h4>🔨 Live Auction</h4>') + aucLiveHtml(t, a, admin) + sales + aucPlayerList(t, a);
+  return share + `<h4>🏁 Auction Result</h4>${aucTeamsTable(t, a)}<div class="actions" style="margin-top:12px"><button class="btn small ghost" onclick="aucCopy()">📋 Copy Auction Result</button></div>` + aucPlayerList(t, a);
 }
 
 (function () {
@@ -3674,6 +3690,10 @@ renderAll();
   css.textContent = `body.auc-viewer aside{display:none!important}body.auc-viewer main{max-width:760px;margin:0 auto;width:100%}
   .auc-live-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;font-weight:800;font-size:18px}
   .auc-live-head .live{color:#ff4d4d;font-size:13px;animation:aucPulse 1.4s infinite}@keyframes aucPulse{50%{opacity:.35}}
+  .auc-plist{margin-top:14px}.auc-plist summary{cursor:pointer;font-size:16px;margin-bottom:6px}
+  .auc-cathead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;padding:8px 10px;background:#1b2130;border-left:4px solid #f5a623;border-radius:8px}
+  .auc-prow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.07)}
+  .auc-pstat{font-size:12px;color:#9aa0aa;text-align:right}.auc-pstat.sold{color:#4cd964}.auc-pstat.unsold{color:#ff6b6b}.auc-pstat.now{color:#f5a623;font-weight:800}
   .auc-sale{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.07)}body.auc-viewer .auc-bid{font-size:40px}`;
   document.head.appendChild(css);
   window.aucShare = () => { const [t] = aucOf(); if (t) copyText(location.href.split('#')[0] + '#auction=' + t.id); };
