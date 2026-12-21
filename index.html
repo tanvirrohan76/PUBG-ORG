@@ -840,6 +840,12 @@ body.is-admin .viewer-only{display:none}
   .tc-logo { position: relative; }
   .tc-logo.has-stars { height: 128px; padding-top: 36px; }
   .tc-logo .logo-stars { top: 20px; font-size: 16px; transform: translate(-50%, 0); }
+  /* edit/delete buttons must stay above the logo/avatar */
+  .tc-act, .pc-act { z-index: 5; }
+  /* Team cards: identical layout whether or not the team has stars; tag always at the bottom */
+  .team-card2 { display: flex; flex-direction: column; }
+  .tc-logo, .tc-logo.has-stars { height: 128px; padding-top: 36px; flex: none; box-sizing: border-box; }
+  .tc-tag { margin-top: auto; }
 </style>
 </head>
 <body>
@@ -1922,7 +1928,7 @@ function renderPlayers() {
 function calculatePerformanceStats() {
   const teamStats = {}, playerStats = {};
   db.teams.forEach(t => { teamStats[t.id] = { id: t.id, name: t.name, champions: 0, runnerUps: 0, kills: 0, wins: 0, losses: 0, draws: 0 }; });
-  db.players.forEach(p => { playerStats[p.id] = { id: p.id, name: p.name, teams: new Set(), played: 0, champions: 0, runnerUps: 0, mvps: 0, kills: 0 }; });
+  db.players.forEach(p => { playerStats[p.id] = { id: p.id, name: p.name, teams: new Set(), played: 0, champions: 0, runnerUps: 0, mvps: 0, kills: 0, assists: 0, damage: 0 }; });
 
   db.tournaments.forEach(t => {
     if (t.status !== 'completed') return;
@@ -1956,7 +1962,7 @@ function calculatePerformanceStats() {
       if (m.results) m.results.forEach(r => { if (teamStats[r.teamId]) teamStats[r.teamId].kills += (r.kills || 0); });
       if (m.playerStats) m.playerStats.forEach(p => {
         if (teamStats[p.teamId]) teamStats[p.teamId].kills += (p.kills || 0);
-        if (playerStats[p.playerId]) playerStats[p.playerId].kills += (p.kills || 0);
+        if (playerStats[p.playerId]) { playerStats[p.playerId].kills += (p.kills || 0); playerStats[p.playerId].assists += (p.assists || 0); playerStats[p.playerId].damage += (p.damage || 0); }
         tpKills[p.playerId] = (tpKills[p.playerId] || 0) + (p.kills || 0);
       });
       if (m.teamA && m.teamB && m.winner) {
@@ -1986,7 +1992,8 @@ function calculatePerformanceStats() {
 
 function renderPerformance() {
   const stats = calculatePerformanceStats();
-  const teamRows = stats.teamStats.map((t, i) => `<tr>
+  const teamsRanked = stats.teamStats.slice().sort((a, b) => b.champions - a.champions || b.runnerUps - a.runnerUps || b.kills - a.kills || b.wins - a.wins);
+  const teamRows = teamsRanked.map((t, i) => `<tr>
     <td>${i+1}</td><td>${teamDisplay(t.id)}</td><td>🏆 ${t.champions}</td><td>🥈 ${t.runnerUps}</td>
     <td>${t.kills}</td><td>${t.wins}</td><td>${t.losses}</td><td>${t.draws}</td>
   </tr>`).join("");
@@ -1994,17 +2001,18 @@ function renderPerformance() {
     <tr><th>#</th><th>Team</th><th>Champions</th><th>Runner Ups</th><th>Total Kills</th><th>W</th><th>L</th><th>D</th></tr>
     ${teamRows || '<tr><td colspan="8" class="empty">No team data yet.</td></tr>'}
   </table>`;
-  const playerRows = stats.playerStats.map((p, i) => {
+  const playersRanked = stats.playerStats.slice().sort((a, b) => b.kills - a.kills || b.assists - a.assists || b.damage - a.damage);
+  const playerRows = playersRanked.map((p, i) => {
     const tn = Array.from(p.teams).map(tid => teamName(tid)).join(", ");
     return `<tr>
       <td>${i+1}</td><td>${playerDisplay(p.id)}</td><td>${escapeHtml(tn) || "—"}</td><td>${p.played}</td>
       <td>🏆 ${p.champions}</td><td>🥈 ${p.runnerUps}</td>
-      <td>${p.mvps > 0 ? `<span class="mvp-badge">${p.mvps} MVP</span>` : "0"}</td><td>${p.kills}</td>
+      <td>${p.mvps > 0 ? `<span class="mvp-badge">${p.mvps} MVP</span>` : "0"}</td><td>${p.kills}</td><td>${p.assists}</td><td>${p.damage}</td>
     </tr>`;
   }).join("");
   $("#perf-players-table").innerHTML = `<table class="perf-table">
-    <tr><th>#</th><th>Player</th><th>Team(s)</th><th>Matches</th><th>Champions</th><th>Runner Ups</th><th>MVP</th><th>Total Kills</th></tr>
-    ${playerRows || '<tr><td colspan="8" class="empty">No player data yet.</td></tr>'}
+    <tr><th>#</th><th>Player</th><th>Team(s)</th><th>Seasons</th><th>Champions</th><th>Runner Ups</th><th>MVP</th><th>Kills</th><th>Assists</th><th>Damage</th></tr>
+    ${playerRows || '<tr><td colspan="10" class="empty">No player data yet.</td></tr>'}
   </table>`;
 }
 
@@ -3248,7 +3256,7 @@ window.openTeamForm = function () {
   updateTeamPreview(); f.scrollIntoView({ behavior: 'smooth', block: 'center' });
 };
 window.closeTeamForm = function () { $('#form-team').style.display = 'none'; };
-const _et = editTeam; editTeam = function (id) { _et(id); openTeamForm2(); };
+const _et = editTeam; editTeam = function (id) { _et(id); openTeamForm2(); setTimeout(() => $('#form-team').scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); };
 function openTeamForm2() { $('#form-team').style.display = 'flex'; $('#btn-cancel-team').style.display = 'inline-block'; }
 const _ct = cancelTeamEdit; cancelTeamEdit = function () { _ct(); closeTeamForm(); };
 (function () {
@@ -3289,7 +3297,7 @@ window.openPlayerForm = function () {
   showPlayerForm(); $('#form-player').scrollIntoView({ behavior: 'smooth', block: 'center' });
 };
 function closePlayerForm() { $('#form-player').style.display = 'none'; }
-const _ep = editPlayer; editPlayer = function (id) { _ep(id); showPlayerForm(); };
+const _ep = editPlayer; editPlayer = function (id) { _ep(id); showPlayerForm(); setTimeout(() => $('#form-player').scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); };
 const _cp = cancelPlayerEdit; cancelPlayerEdit = function () { _cp(); closePlayerForm(); };
 (function () {
   const f = $('#form-player'), old = f.onsubmit;
