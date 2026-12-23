@@ -846,6 +846,13 @@ body.is-admin .viewer-only{display:none}
   .team-card2 { display: flex; flex-direction: column; }
   .tc-logo, .tc-logo.has-stars { height: 128px; padding-top: 36px; flex: none; box-sizing: border-box; }
   .tc-tag { margin-top: auto; }
+  .squad-card li { flex-wrap: wrap; }
+  .sq-rank { min-width: 18px; color: #f5a623; font-size: 13px; }
+  .sq-stat { width: 100%; font-size: 11px; color: #8a94a6; padding: 0 0 2px 24px; }
+  .sq-rank { min-width: 22px; font-weight: 800; color: #f5a623; margin-right: 4px; }
+  .sq-mv { display: flex; gap: 4px; flex: none; }
+  .sq-mv button { background: #1b2130; color: #cfd6e4; border: 1px solid #2a3344; border-radius: 6px; width: 28px; height: 26px; font-size: 11px; cursor: pointer; padding: 0; }
+  .sq-mv button:disabled { opacity: .3; }
 </style>
 </head>
 <body>
@@ -3096,24 +3103,54 @@ function renderKillRankings(t) {
 /* ============================================================
    TEAM SQUAD TAB
    ============================================================ */
+// Past-season performance score per player (kills + assists/2 + damage/250 from every OTHER tournament)
+function playerPastScores(exceptId) {
+  const sc = {};
+  db.tournaments.forEach(x => { if (x.id === exceptId) return; (x.matches || []).forEach(m => (m.playerStats || []).forEach(p => { sc[p.playerId] = (sc[p.playerId] || 0) + (p.kills || 0) + (p.assists || 0) * .5 + (p.damage || 0) / 250; })); });
+  return sc;
+}
+// squad order: manual (t.squadRank[teamId]) if the admin set one, otherwise auto by past performance
+function squadOrder(t, teamId, pids, sc) {
+  const auto = pids.slice().sort((a, b) => (sc[b] || 0) - (sc[a] || 0) || playerName(a).localeCompare(playerName(b)));
+  const man = t.squadRank && t.squadRank[teamId];
+  if (!man) return { order: auto, manual: false };
+  const set = new Set(pids), order = man.filter(id => set.has(id));
+  auto.forEach(id => { if (!order.includes(id)) order.push(id); });
+  return { order, manual: true };
+}
+window.sqMove = (tid, teamId, pid, dir) => {
+  if (!currentUser) return alert('Admin only!');
+  const t = db.tournaments.find(x => x.id === tid); if (!t) return;
+  const { order } = squadOrder(t, teamId, (t.teamSquads && t.teamSquads[teamId]) || [], playerPastScores(t.id));
+  const i = order.indexOf(pid), j = i + dir; if (i < 0 || j < 0 || j >= order.length) return;
+  [order[i], order[j]] = [order[j], order[i]];
+  (t.squadRank = t.squadRank || {})[teamId] = order; save(); renderTeamSquad(t);
+};
+window.sqAuto = (tid, teamId) => {
+  if (!currentUser) return alert('Admin only!');
+  const t = db.tournaments.find(x => x.id === tid); if (!t || !t.squadRank) return;
+  delete t.squadRank[teamId]; save(); renderTeamSquad(t);
+};
 function renderTeamSquad(t) {
   const el = $("#squad-section");
   if (t.teamIds.length === 0) { el.innerHTML = `<div class="empty">No teams in this tournament.</div>`; return; }
+  const sc = playerPastScores(t.id), admin = !!currentUser;
   let html = `<div class="squad-grid">`;
   t.teamIds.forEach(teamId => {
     const team = db.teams.find(x => x.id === teamId);
-    const pids = t.teamSquads && t.teamSquads[teamId] ? t.teamSquads[teamId] : [];
-    const players = pids.map(pid => db.players.find(p => p.id === pid)).filter(Boolean);
+    const pids = (t.teamSquads && t.teamSquads[teamId] ? t.teamSquads[teamId] : []).filter(pid => db.players.some(p => p.id === pid));
+    const { order, manual } = squadOrder(t, teamId, pids, sc);
     const color = team?.color || '#f5a623';
     html += `<div class="squad-card" style="border-left:4px solid ${color};">
-      <h4 style="color:${color};">${team ? teamChipHtml(team.name, color, team.logo, true) : 'Unknown Team'}</h4>
-      <ul>${players.length > 0 ? players.map(p => {
-        const isCap = team && team.captainId === p.id;
-        return `<li><div style="display:flex; align-items:center;">${playerDisplay(p.id, 'sm')}${isCap ? '<span class="captain-badge" style="margin-left:6px;">C</span>' : ''}</div><span>${escapeHtml(p.pubgId || '')}</span></li>`;
+      <h4 style="color:${color};">${team ? teamChipHtml(team.name, color, team.logo, true) : 'Unknown Team'}${admin && manual ? `<button class="btn small ghost" style="padding:2px 8px" onclick="sqAuto('${t.id}','${teamId}')">↺ Auto</button>` : ''}</h4>
+      <ul>${order.length > 0 ? order.map((pid, i) => {
+        const isCap = team && team.captainId === pid;
+        const tag = sc[pid] > 0 ? '' : '<span class="small" style="color:#6b7482;margin-left:6px">new</span>';
+        return `<li><div style="display:flex; align-items:center;"><span class="sq-rank">${i + 1}</span>${playerDisplay(pid, 'sm')}${isCap ? '<span class="captain-badge" style="margin-left:6px;">C</span>' : ''}${tag}</div>${admin ? `<span class="sq-mv"><button onclick="sqMove('${t.id}','${teamId}','${pid}',-1)" ${i === 0 ? 'disabled' : ''}>▲</button><button onclick="sqMove('${t.id}','${teamId}','${pid}',1)" ${i === order.length - 1 ? 'disabled' : ''}>▼</button></span>` : ''}</li>`;
       }).join("") : '<li class="small" style="color:#6b7482;">No players added yet.</li>'}</ul>
     </div>`;
   });
-  html += `</div>`;
+  html += `</div><div class="small" style="margin-top:10px;color:#8a94a6">Ranked by past seasons' performance (kills, assists, damage).${admin ? ' Use ▲▼ to set the order manually, ↺ Auto to go back.' : ''}</div>`;
   el.innerHTML = html;
 }
 
@@ -3728,6 +3765,70 @@ renderAll();
 })();
 renderAll();
 </script>
+<script>
+/* ===== TEAM STRENGTH RANKING (squad players' past-season per-match performance) ===== */
+(function () {
+  // per player, per match average from all OTHER tournaments: kills + assists/2 + damage/250, shown as % of the best player
+  function ratings(exceptId) {
+    const m = {};
+    db.tournaments.forEach(t => {
+      if (t.id === exceptId) return;
+      (t.matches || []).forEach(x => (x.playerStats || []).forEach(p => {
+        const o = m[p.playerId] || (m[p.playerId] = { n: 0, k: 0, a: 0, d: 0 });
+        o.n++; o.k += p.kills || 0; o.a += p.assists || 0; o.d += p.damage || 0;
+      }));
+    });
+    const all = Object.values(m);
+    all.forEach(o => { o.pk = o.k / o.n; o.pa = o.a / o.n; o.pd = o.d / o.n; o.score = o.pk + o.pa * .5 + o.pd / 250; });
+    const best = Math.max(0, ...all.map(o => o.score));
+    all.forEach(o => { o.pct = best ? Math.round(o.score / best * 100) : 0; });
+    const v = all.map(o => o.pct).sort((a, b) => a - b);
+    return { m, median: v.length ? v[Math.floor(v.length / 2)] : 0, any: all.length > 0 };
+  }
+  function build(t) {
+    const R = ratings(t.id);
+    const teams = t.teamIds.map(tid => {
+      const pids = (t.teamSquads && t.teamSquads[tid]) || [];
+      const pl = pids.map(pid => { const o = R.m[pid]; return { pid, o, pct: o ? o.pct : R.median }; }).sort((a, b) => b.pct - a.pct);
+      return { tid, pl, str: pl.length ? Math.round(pl.reduce((s, x) => s + x.pct, 0) / pl.length) : 0 };
+    }).sort((a, b) => b.str - a.str);
+    return { R, teams };
+  }
+  window.strCopy = () => {
+    const t = db.tournaments.find(x => x.id === currentTournamentId); if (!t) return;
+    const { teams } = build(t);
+    copyText([`💪 Team Strength — ${t.name}${t.season ? ' · ' + t.season : ''}`, '', ...teams.map((x, i) => `${i + 1}. ${teamName(x.tid)} — ${x.str}%`)].join('\n'));
+  };
+  function html(t) {
+    if (t.auction && t.auction.status !== 'done') return '<div class="empty">Squads are not ready yet. Team strength will show after the auction is finished.</div>';
+    const { R, teams } = build(t);
+    if (!teams.some(x => x.pl.length)) return '<div class="empty">No squads added yet.</div>';
+    const cards = teams.map((x, i) => `<div class="str-card">
+      <div class="str-head"><span class="str-rank">#${i + 1}</span>${teamDisplay(x.tid, { compact: true })}<b class="str-pct">${x.str}%</b></div>
+      <div class="str-bar"><i style="width:${x.str}%"></i></div>
+      ${x.pl.map(p => `<div class="str-row">${playerDisplay(p.pid, 'sm')}<span class="small">${p.o ? `${p.o.n} matches · ${p.o.pk.toFixed(1)}K ${p.o.pa.toFixed(1)}A ${Math.round(p.o.pd)} Dmg` : 'New player'}</span><b>${p.o ? p.pct + '%' : '~' + p.pct + '%'}</b></div>`).join('')}
+    </div>`).join('');
+    return `<div class="actions" style="margin-bottom:8px"><button class="btn small ghost" onclick="strCopy()">📋 Copy Strength Ranking</button></div>${cards}
+      <p class="small" style="color:#8a94a6;margin-top:10px">Player rating = past-season average per match (kills + assists/2 + damage/250), shown as % of the best player.${R.any ? '' : ' No past WOW stats yet, so every rating is 0%.'} Team strength = average of its squad's ratings. New players (~) count as the median player.</p>`;
+  }
+  const css = document.createElement('style');
+  css.textContent = `.str-card{background:#161a22;border:1px solid #222a36;border-radius:12px;padding:12px;margin-bottom:12px}.str-head{display:flex;align-items:center;gap:10px}.str-rank{font-weight:800;color:#f5a623;min-width:28px}.str-pct{margin-left:auto;font-size:20px;color:#f5a623}
+  .str-bar{height:8px;background:#222a36;border-radius:6px;margin:8px 0;overflow:hidden}.str-bar i{display:block;height:100%;background:linear-gradient(90deg,#f5a623,#ffd36b)}
+  .str-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,.07)}.str-row .small{margin-left:auto;text-align:right}`;
+  document.head.appendChild(css);
+  const _r = renderTournamentDetail;
+  renderTournamentDetail = function () {
+    _r();
+    if (window.__aucViewer) return;
+    const t = db.tournaments.find(x => x.id === currentTournamentId), root = $('#tournament-detail');
+    if (!t || !root || !root.querySelector('.detail-tabs')) return;
+    const on = currentDetailTab === 'strength';
+    root.querySelector('.detail-tabs').insertAdjacentHTML('beforeend', `<button class="tab-btn ${on ? 'active' : ''}" onclick="switchDetailTab('strength')">💪 Strength</button>`);
+    root.insertAdjacentHTML('beforeend', `<div id="tab-strength" class="tab-content ${on ? 'active' : ''}">${on ? html(t) : ''}</div>`);
+  };
+})();
+</script>
+
 <script>
 /* ===== BACKUP / RESTORE + size warning ===== */
 (function () {
