@@ -895,10 +895,6 @@ body.is-admin .viewer-only{display:none}
         <input name="prize" placeholder="Prize (৳)" />
       </div>
       <div class="row">
-        <select name="tournamentType" id="tournament-type-select">
-          <option value="main">🏆 Main Tournament</option>
-          <option value="sub">⭐ Sub Tournament</option>
-        </select>
         <select name="format" id="format-select">
           <option value="rr_single">Single Round Robin</option>
           <option value="rr_double">Double Round Robin</option>
@@ -1033,26 +1029,12 @@ body.is-admin .viewer-only{display:none}
 
   <section id="page-performance" class="page">
     <h2>📊 Performance Records</h2>
-    <div class="perf-tabs" id="perf-scope-tabs">
-      <button class="perf-tab-btn active" onclick="switchPerfScope('sub', event)">Sub Tournament</button>
-      <button class="perf-tab-btn" onclick="switchPerfScope('main', event)">Main Tournament</button>
-      <button class="perf-tab-btn" onclick="switchPerfScope('total', event)">Total</button>
+    <div class="perf-tabs">
+      <button class="perf-tab-btn active" onclick="switchPerfTab('teams', event)">Teams</button>
+      <button class="perf-tab-btn" onclick="switchPerfTab('players', event)">Players</button>
     </div>
-    <div class="perf-scope-panel" id="perf-scope-sub" style="display:block;">
-      <div class="perf-tabs"><button class="perf-tab-btn active" onclick="switchPerfTab('teams', event, 'sub')">Teams</button><button class="perf-tab-btn" onclick="switchPerfTab('players', event, 'sub')">Players</button></div>
-      <div id="perf-teams-sub" style="display:block;"><div class="table-wrap" id="perf-teams-table-sub"></div></div>
-      <div id="perf-players-sub" style="display:none;"><div class="table-wrap" id="perf-players-table-sub"></div></div>
-    </div>
-    <div class="perf-scope-panel" id="perf-scope-main" style="display:none;">
-      <div class="perf-tabs"><button class="perf-tab-btn active" onclick="switchPerfTab('teams', event, 'main')">Teams</button><button class="perf-tab-btn" onclick="switchPerfTab('players', event, 'main')">Players</button></div>
-      <div id="perf-teams-main" style="display:block;"><div class="table-wrap" id="perf-teams-table-main"></div></div>
-      <div id="perf-players-main" style="display:none;"><div class="table-wrap" id="perf-players-table-main"></div></div>
-    </div>
-    <div class="perf-scope-panel" id="perf-scope-total" style="display:none;">
-      <div class="perf-tabs"><button class="perf-tab-btn active" onclick="switchPerfTab('teams', event, 'total')">Teams</button><button class="perf-tab-btn" onclick="switchPerfTab('players', event, 'total')">Players</button></div>
-      <div id="perf-teams-total" style="display:block;"><div class="table-wrap" id="perf-teams-table-total"></div></div>
-      <div id="perf-players-total" style="display:none;"><div class="table-wrap" id="perf-players-table-total"></div></div>
-    </div>
+    <div id="perf-teams" style="display:block;"><div class="table-wrap" id="perf-teams-table"></div></div>
+    <div id="perf-players" style="display:none;"><div class="table-wrap" id="perf-players-table"></div></div>
   </section>
 
   <section id="page-hall" class="page">
@@ -1355,18 +1337,11 @@ function teamDisplay(id, opts = {}) {
   return teamChipHtml(t.name, t.color || "#f5a623", t.logo || "🎯", !!opts.compact);
 }
 
-// ⭐ Team logo stars: one star per completed MAIN tournament won.
-// Sub tournament wins never add a star. Older records without tournamentType
-// are treated as main tournaments for backward compatibility.
+// ⭐ Titles: one star per completed tournament the team won (same rule as Hall of Fame)
 function teamStarCount(tm) {
   if (typeof tm === 'string') tm = teamObj(tm);
   if (!tm) return 0;
-  return db.tournaments.filter(t =>
-    t.status === 'completed' &&
-    t.winner &&
-    t.winner === tm.name &&
-    (t.tournamentType || 'main') === 'main'
-  ).length;
+  return db.tournaments.filter(t => t.status === 'completed' && t.winner && t.winner === tm.name).length;
 }
 function starsSpan(tm, max) {
   const n = teamStarCount(tm);
@@ -1431,21 +1406,11 @@ function showPage(id) {
   if (p) p.classList.add("active");
 }
 $$(".nav-btn").forEach(b => b.onclick = () => { currentTournamentId = null; showPage(b.dataset.page); });
-function switchPerfScope(scope, evt) {
-  $$("#perf-scope-tabs .perf-tab-btn").forEach(b => b.classList.remove("active"));
-  (evt?.currentTarget || evt?.target || document.activeElement).classList.add("active");
-  $$(".perf-scope-panel").forEach(panel => panel.style.display = 'none');
-  const panel = $("#perf-scope-" + scope);
-  if (panel) panel.style.display = 'block';
-}
-function switchPerfTab(tab, evt, scope = 'sub') {
-  const panel = $("#perf-scope-" + scope);
-  if (!panel) return;
-  panel.querySelectorAll(".perf-tabs .perf-tab-btn").forEach(b => b.classList.remove("active"));
-  (evt?.currentTarget || evt?.target || document.activeElement).classList.add("active");
-  const teams = $("#perf-teams-" + scope), players = $("#perf-players-" + scope);
-  if (teams) teams.style.display = tab === 'teams' ? 'block' : 'none';
-  if (players) players.style.display = tab === 'players' ? 'block' : 'none';
+function switchPerfTab(tab, evt) {
+  $$(".perf-tab-btn").forEach(b => b.classList.remove("active"));
+  (evt?.target || document.activeElement).classList.add("active");
+  if (tab === 'teams') { $("#perf-teams").style.display = 'block'; $("#perf-players").style.display = 'none'; }
+  else { $("#perf-teams").style.display = 'none'; $("#perf-players").style.display = 'block'; }
 }
 
 /* ============================================================
@@ -1682,8 +1647,7 @@ $("#form-tournament").onsubmit = e => {
 
   db.tournaments.push({
     id: uid(), name: f.name.value.trim(), season: f.season.value.trim(), date: f.date.value,
-    prize: f.prize.value.trim(), tournamentType: f.tournamentType.value || "main",
-    format, mode, teamIds, teamSquads, config,
+    prize: f.prize.value.trim(), format, mode, teamIds, teamSquads, config,
     matches: generateFixtures(format, teamIds, config), status: "upcoming", winner: ""
   });
   f.reset(); $("#format-config").innerHTML = ""; $("#mode-select").style.display = "block";
@@ -1696,13 +1660,8 @@ $("#form-tournament").onsubmit = e => {
 function generateFixtures(format, teamIds, config) {
   if (format === "br") return generateBR(config.matchCount);
   if (format === "tvt") return generateTVT(teamIds, config.bestOf);
-  if (format === "rr_single" || format === "rr_double") {
-    const matches = generateRR(teamIds, format === "rr_double").map(m => ({...m, stage: 'league'}));
-    if (teamIds.length >= 3 && teamIds.length <= 4) {
-      matches.push({ id: uid(), round: 999, name: "Final", teamA: null, teamB: null, scoreA: 0, scoreB: 0, winner: null, stage: "knockout" });
-    }
-    return matches;
-  }
+  if (format === "rr_single") return generateRR(teamIds, false).map(m => ({...m, stage: 'league'}));
+  if (format === "rr_double") return generateRR(teamIds, true).map(m => ({...m, stage: 'league'}));
   if (format === "knockout") return generateKnockout(teamIds, config.koRule).map(m => ({...m, stage: 'knockout'}));
   if (format === "group_knockout") return generateGroupKnockout(teamIds, config);
   if (format === "league_knockout") return generateLeagueKnockout(teamIds, config);
@@ -1786,9 +1745,7 @@ function generateGroupKnockout(teamIds, config) {
     generateRR(group, false).forEach(m => matches.push({ ...m, group: label, stage: 'group' }));
   }
   let koMatches;
-  if (teams.length >= 3 && teams.length <= 4) {
-    koMatches = [{ id: uid(), round: 1, name: "Final", teamA: null, teamB: null, scoreA: 0, scoreB: 0, winner: null }];
-  } else if (config.koRule === 'ipl') koMatches = generateIPLKnockout();
+  if (config.koRule === 'ipl') koMatches = generateIPLKnockout();
   else {
     const totalAdvancing = numGroups * config.advancePerGroup;
     const koSize = Math.pow(2, Math.ceil(Math.log2(totalAdvancing)));
@@ -1801,9 +1758,7 @@ function generateLeagueKnockout(teamIds, config) {
   let matches = [];
   generateRR(teamIds, config.leagueFormat === 'rr_double').forEach(m => matches.push({ ...m, stage: 'league' }));
   let koMatches;
-  if (teamIds.length >= 3 && teamIds.length <= 4) {
-    koMatches = [{ id: uid(), round: 1, name: "Final", teamA: null, teamB: null, scoreA: 0, scoreB: 0, winner: null }];
-  } else if (config.koRule === 'ipl') koMatches = generateIPLKnockout();
+  if (config.koRule === 'ipl') koMatches = generateIPLKnockout();
   else {
     const koSize = Math.pow(2, Math.ceil(Math.log2(config.knockoutTeams)));
     koMatches = generateKnockout(new Array(koSize).fill(null));
@@ -1849,32 +1804,7 @@ function propagateIPLKnockout(t) {
   } else if (final) { final.teamA = null; final.teamB = null; final.scoreA = 0; final.scoreB = 0; final.winner = null; }
 }
 function checkAndAdvanceTeams(t) {
-  const isDirectRoundRobin = t.format === 'rr_single' || t.format === 'rr_double';
-  if (!isDirectRoundRobin && t.format !== 'group_knockout' && t.format !== 'league_knockout') return;
-  if (t.teamIds.length >= 3 && t.teamIds.length <= 4) {
-    const stageName = t.format === 'group_knockout' ? 'group' : 'league';
-    const stageMatches = t.matches.filter(m => isDirectRoundRobin ? m.stage === 'league' : m.stage === stageName);
-    const allCompleted = stageMatches.length > 0 && stageMatches.every(m => m.winner !== null && m.winner !== undefined);
-    if (!allCompleted) return;
-    let table;
-    if (t.format === 'group_knockout') {
-      const groups = [...new Set(stageMatches.map(m => m.group).filter(Boolean))].sort();
-      table = groups.length === 1 ? standingsH2H(t, 'group', groups[0]) : standingsH2H(t, 'group');
-    } else table = standingsH2H(t, 'league');
-    const topTwo = table.slice(0, 2).map(row => row.teamId);
-    if (topTwo.length < 2) return;
-    let final = t.matches.find(m => m.stage === 'knockout' && m.name === 'Final');
-    if (!final) {
-      final = { id: uid(), round: 1, name: 'Final', teamA: null, teamB: null, scoreA: 0, scoreB: 0, winner: null, stage: 'knockout' };
-      t.matches.push(final);
-    }
-    if (final.teamA !== topTwo[0] || final.teamB !== topTwo[1]) {
-      final.teamA = topTwo[0]; final.teamB = topTwo[1];
-      final.scoreA = 0; final.scoreB = 0; final.winner = null;
-    }
-    return;
-  }
-  if (isDirectRoundRobin) return;
+  if (t.format !== 'group_knockout' && t.format !== 'league_knockout') return;
   const stageName = t.format === 'group_knockout' ? 'group' : 'league';
   const stageMatches = t.matches.filter(m => m.stage === stageName);
   const allCompleted = stageMatches.length > 0 && stageMatches.every(m => m.winner !== null && m.winner !== undefined);
@@ -2002,15 +1932,13 @@ function renderPlayers() {
 /* ============================================================
    PERFORMANCE
    ============================================================ */
-function calculatePerformanceStats(scope = 'total') {
+function calculatePerformanceStats() {
   const teamStats = {}, playerStats = {};
   db.teams.forEach(t => { teamStats[t.id] = { id: t.id, name: t.name, champions: 0, runnerUps: 0, kills: 0, wins: 0, losses: 0, draws: 0 }; });
   db.players.forEach(p => { playerStats[p.id] = { id: p.id, name: p.name, teams: new Set(), played: 0, champions: 0, runnerUps: 0, mvps: 0, kills: 0, assists: 0, damage: 0 }; });
 
   db.tournaments.forEach(t => {
     if (t.status !== 'completed') return;
-    const tournamentType = t.tournamentType || 'main';
-    if (scope !== 'total' && tournamentType !== scope) return;
     let champId = null, runnerUpId = null;
     if (t.format === 'br' || t.format === 'rr_single' || t.format === 'rr_double') {
       const s = t.format === 'br' ? standingsBR(t) : standingsH2H(t, 'league');
@@ -2070,32 +1998,31 @@ function calculatePerformanceStats(scope = 'total') {
 }
 
 function renderPerformance() {
-  ['sub', 'main', 'total'].forEach(scope => {
-    const stats = calculatePerformanceStats(scope);
-    const teamsRanked = stats.teamStats.slice().sort((a, b) => b.champions - a.champions || b.runnerUps - a.runnerUps || b.kills - a.kills || b.wins - a.wins);
-    const teamRows = teamsRanked.map((t, i) => `<tr>
-      <td>${i+1}</td><td>${teamDisplay(t.id)}</td><td>🏆 ${t.champions}</td><td>🥈 ${t.runnerUps}</td>
-      <td>${t.kills}</td><td>${t.wins}</td><td>${t.losses}</td><td>${t.draws}</td>
-    </tr>`).join("");
-    $(`#perf-teams-table-${scope}`).innerHTML = `<table class="perf-table">
-      <tr><th>#</th><th>Team</th><th>Champions</th><th>Runner Ups</th><th>Total Kills</th><th>W</th><th>L</th><th>D</th></tr>
-      ${teamRows || '<tr><td colspan="8" class="empty">No team data yet.</td></tr>'}
-    </table>`;
-    const playersRanked = stats.playerStats.slice().sort((a, b) => b.kills - a.kills || b.assists - a.assists || b.damage - a.damage);
-    const playerRows = playersRanked.map((p, i) => {
-      const tn = Array.from(p.teams).map(tid => teamName(tid)).join(", ");
-      return `<tr>
-        <td>${i+1}</td><td>${playerDisplay(p.id)}</td><td>${escapeHtml(tn) || "—"}</td><td>${p.played}</td>
-        <td>🏆 ${p.champions}</td><td>🥈 ${p.runnerUps}</td>
-        <td>${p.mvps > 0 ? `<span class="mvp-badge">${p.mvps} MVP</span>` : "0"}</td><td>${p.kills}</td><td>${p.assists}</td><td>${p.damage}</td>
-      </tr>`;
-    }).join("");
-    $(`#perf-players-table-${scope}`).innerHTML = `<table class="perf-table">
-      <tr><th>#</th><th>Player</th><th>Team(s)</th><th>Seasons</th><th>Champions</th><th>Runner Ups</th><th>MVP</th><th>Kills</th><th>Assists</th><th>Damage</th></tr>
-      ${playerRows || '<tr><td colspan="10" class="empty">No player data yet.</td></tr>'}
-    </table>`;
-  });
+  const stats = calculatePerformanceStats();
+  const teamsRanked = stats.teamStats.slice().sort((a, b) => b.champions - a.champions || b.runnerUps - a.runnerUps || b.kills - a.kills || b.wins - a.wins);
+  const teamRows = teamsRanked.map((t, i) => `<tr>
+    <td>${i+1}</td><td>${teamDisplay(t.id)}</td><td>🏆 ${t.champions}</td><td>🥈 ${t.runnerUps}</td>
+    <td>${t.kills}</td><td>${t.wins}</td><td>${t.losses}</td><td>${t.draws}</td>
+  </tr>`).join("");
+  $("#perf-teams-table").innerHTML = `<table class="perf-table">
+    <tr><th>#</th><th>Team</th><th>Champions</th><th>Runner Ups</th><th>Total Kills</th><th>W</th><th>L</th><th>D</th></tr>
+    ${teamRows || '<tr><td colspan="8" class="empty">No team data yet.</td></tr>'}
+  </table>`;
+  const playersRanked = stats.playerStats.slice().sort((a, b) => b.kills - a.kills || b.assists - a.assists || b.damage - a.damage);
+  const playerRows = playersRanked.map((p, i) => {
+    const tn = Array.from(p.teams).map(tid => teamName(tid)).join(", ");
+    return `<tr>
+      <td>${i+1}</td><td>${playerDisplay(p.id)}</td><td>${escapeHtml(tn) || "—"}</td><td>${p.played}</td>
+      <td>🏆 ${p.champions}</td><td>🥈 ${p.runnerUps}</td>
+      <td>${p.mvps > 0 ? `<span class="mvp-badge">${p.mvps} MVP</span>` : "0"}</td><td>${p.kills}</td><td>${p.assists}</td><td>${p.damage}</td>
+    </tr>`;
+  }).join("");
+  $("#perf-players-table").innerHTML = `<table class="perf-table">
+    <tr><th>#</th><th>Player</th><th>Team(s)</th><th>Seasons</th><th>Champions</th><th>Runner Ups</th><th>MVP</th><th>Kills</th><th>Assists</th><th>Damage</th></tr>
+    ${playerRows || '<tr><td colspan="10" class="empty">No player data yet.</td></tr>'}
+  </table>`;
 }
+
 /* ============================================================
    SEASON DETAILS
    ============================================================ */
@@ -2508,16 +2435,11 @@ function renderTournamentDetail() {
       <div class="meta">
         <span>📋 ${FORMAT_LABEL[t.format] || t.format} ${t.mode === 'wow' ? '(WOW)' : ''}</span>
         <span>👥 ${t.teamIds.length} teams</span>
-        <span>${(t.tournamentType || 'main') === 'sub' ? '🎯 Sub Tournament' : '🏆 Main Tournament'}</span>
         <span>📅 ${t.date || "—"}</span>
         ${t.prize ? `<span>💰 ${escapeHtml(t.prize)}</span>` : ""}
         <span>${statusBadge(t.status)}</span>
       </div>
       <div class="actions admin-only">
-        <select aria-label="Tournament type" onchange="updateTournament('${t.id}', 'tournamentType', this.value)" title="Classify this tournament as Main or Sub">
-          <option value="main" ${(t.tournamentType || 'main') === 'main' ? 'selected' : ''}>🏆 Main Tournament</option>
-          <option value="sub" ${t.tournamentType === 'sub' ? 'selected' : ''}>🎯 Sub Tournament</option>
-        </select>
         <select onchange="updateTournament('${t.id}', 'status', this.value)">${["upcoming","ongoing","completed"].map(s => `<option value="${s}" ${t.status===s?"selected":""}>${s}</option>`).join("")}</select>
         <select onchange="updateTournament('${t.id}', 'winner', this.value)"><option value="">— No winner —</option>${teamOptions}</select>
         <button class="btn small" onclick="openEditSeasonDetailsModal('${t.id}')">📝 Season Details</button>
@@ -2662,7 +2584,7 @@ function updateScore(tid, mid, side, val) {
   const n = Math.max(0, parseInt(val) || 0);
   if (side === "A") m.scoreA = n; else m.scoreB = n;
   if (m.teamA && m.teamB) { if (m.scoreA > m.scoreB) m.winner = m.teamA; else if (m.scoreB > m.scoreA) m.winner = m.teamB; else m.winner = "draw"; }
-  if (["rr_single", "rr_double", "group_knockout", "league_knockout"].includes(t.format)) checkAndAdvanceTeams(t);
+  if (t.format === "group_knockout" || t.format === "league_knockout") checkAndAdvanceTeams(t);
   if (t.format === "knockout" || t.format === "group_knockout" || t.format === "league_knockout") {
     if (t.config.koRule === 'ipl') propagateIPLKnockout(t); else propagateKnockout(t);
   }
@@ -2854,8 +2776,7 @@ function executeNextSeason(t, newSeasonName, newFormat, newMode, selectedTeamIds
   const newT = {
     id: newTournamentId, name: t.name, season: newSeasonName,
     date: new Date().toISOString().split('T')[0], prize: t.prize,
-    format: newFormat, mode: newMode, tournamentType: t.tournamentType || "main",
-    teamIds: selectedTeamIds, teamSquads,
+    format: newFormat, mode: newMode, teamIds: selectedTeamIds, teamSquads,
     config: newConfig, matches: generateFixtures(newFormat, selectedTeamIds, newConfig),
     status: "upcoming", winner: "", parentId: t.id
   };
@@ -2994,7 +2915,7 @@ function openWOWMatch(tid, mid) {
     if (scoreA > scoreB) m.winner = m.teamA;
     else if (scoreB > scoreA) m.winner = m.teamB;
     else m.winner = "draw";
-    if (["rr_single", "rr_double", "group_knockout", "league_knockout"].includes(t.format)) checkAndAdvanceTeams(t);
+    if (t.format === "group_knockout" || t.format === "league_knockout") checkAndAdvanceTeams(t);
     if (t.format === "knockout" || t.format === "group_knockout" || t.format === "league_knockout") {
       if (t.config.koRule === 'ipl') propagateIPLKnockout(t); else propagateKnockout(t);
     }
@@ -3945,6 +3866,141 @@ save = function () {
   if (n > 900000) toast('⚠ Data is ' + Math.round(n / 1024) + ' KB, close to the 1024 KB cloud limit');
   return _saveBk.apply(this, arguments);
 };
+</script>
+
+<script>
+/* ===== TEAMS HEAD TO HEAD (Performance tab) ===== */
+(function(){
+  const tabs=document.querySelector('#page-performance .perf-tabs'); if(!tabs) return;
+  tabs.insertAdjacentHTML('beforeend','<button class="perf-tab-btn" id="perf-h2h-btn" onclick="switchPerfTab(\'h2h\', event)">⚔️ Head to Head</button>');
+  document.querySelector('#page-performance').insertAdjacentHTML('beforeend','<div id="perf-h2h" style="display:none"></div>');
+  const css=document.createElement('style');
+  css.textContent=`.h2h-pick{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-bottom:12px}
+  .h2h-pick select{width:100%;font-weight:700}.h2h-vs{font-weight:800;color:#f5a623}
+  .h2h-head{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;text-align:center;background:linear-gradient(160deg,#1b2130,#161a22);border:1px solid #2a3340;border-radius:14px;padding:18px 12px;margin-bottom:12px}
+  .h2h-big{font-size:34px;font-weight:800;color:#f5a623;line-height:1}.h2h-sub{font-size:12px;color:#8a94a6;margin-top:5px}
+  .h2h-bar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:#222a36;margin:0 0 16px}
+  .h2h-bar i{display:block;height:100%}.h2h-bar .a{background:#f5a623}.h2h-bar .d{background:#4a5262}.h2h-bar .b{background:#6fa8ff}
+  .h2h-cmp td:first-child,.h2h-cmp td:last-child{text-align:center;font-weight:700;width:28%}
+  .h2h-cmp td:nth-child(2){text-align:center;color:#8a94a6;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+  .h2h-win{color:#5ad47a}.h2h-row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#161a22;border:1px solid #222a36;border-radius:10px;padding:11px 13px;margin-bottom:8px;font-size:14px}
+  .h2h-row .meta{color:#8a94a6;font-size:12px}
+  @media(max-width:640px){.h2h-pick{grid-template-columns:1fr}.h2h-vs{text-align:center}.h2h-big{font-size:26px}}`;
+  document.head.appendChild(css);
+
+  window.__h2h = window.__h2h || {a:'', b:'', tourn:'all', season:'all'};
+  const S=()=>window.__h2h;
+  window.h2hSet=(k,v)=>{ S()[k]=v; if(k==='tourn') S().season='all'; if(k==='a'&&v===S().b) S().b=''; if(k==='b'&&v===S().a) S().a=''; renderH2H(); };
+  window.h2hSwap=()=>{ const s=S(); [s.a,s.b]=[s.b,s.a]; renderH2H(); };
+
+  function calc(a,b,tourn){
+    const r={played:0,aw:0,bw:0,dr:0,as:0,bs:0,ak:0,bk:0,aa:0,ba:0,ad:0,bd:0,
+             br:0,brAheadA:0,brAheadB:0,brPtsA:0,brPtsB:0,brKillsA:0,brKillsB:0,brPosA:0,brPosB:0,brPosN:0,wwcdA:0,wwcdB:0,hist:[]};
+    db.tournaments.forEach(t=>{
+      if(tourn!=='all'&&t.name!==tourn) return;
+      if(S().season!=='all'&&(t.season||'')!==S().season) return;
+      (t.matches||[]).forEach(m=>{
+        const label=(t.name+(t.season?' · '+t.season:''))+' — '+(m.name||('Match '+(m.matchNo??'')))+(m.stage?' ('+m.stage+')':'');
+        if(m.teamA&&m.teamB&&m.winner&&((m.teamA===a&&m.teamB===b)||(m.teamA===b&&m.teamB===a))){
+          const aIsA=m.teamA===a;
+          r.played++;
+          if(m.winner==='draw') r.dr++; else if(m.winner===a) r.aw++; else r.bw++;
+          const sa=aIsA?(m.scoreA||0):(m.scoreB||0), sb=aIsA?(m.scoreB||0):(m.scoreA||0);
+          r.as+=sa; r.bs+=sb;
+          (m.playerStats||[]).forEach(p=>{ const A=p.teamId===a,B=p.teamId===b; if(!A&&!B)return;
+            if(A){r.ak+=p.kills||0;r.aa+=p.assists||0;r.ad+=p.damage||0;} else {r.bk+=p.kills||0;r.ba+=p.assists||0;r.bd+=p.damage||0;} });
+          r.hist.push({label,txt:sa+' - '+sb,win:m.winner==='draw'?'Draw':teamName(m.winner)+' won'});
+        }
+        if(m.results&&m.results.length){
+          const ra=m.results.find(x=>x.teamId===a), rb=m.results.find(x=>x.teamId===b);
+          if(ra&&rb&&(m.status==='completed'||ra.position||rb.position)){
+            const kp=(t.config&&t.config.killPoints)||1;
+            const pa=(ra.kills||0)*kp+(ra.placementPts||0), pb=(rb.kills||0)*kp+(rb.placementPts||0);
+            r.br++; r.brPtsA+=pa; r.brPtsB+=pb; r.brKillsA+=ra.kills||0; r.brKillsB+=rb.kills||0;
+            if(ra.position&&rb.position){ r.brPosA+=ra.position; r.brPosB+=rb.position; r.brPosN++;
+              if(ra.position<rb.position)r.brAheadA++; else if(rb.position<ra.position)r.brAheadB++; }
+            if(ra.position===1)r.wwcdA++; if(rb.position===1)r.wwcdB++;
+            r.hist.push({label,txt:'#'+(ra.position??'—')+' ('+pa+' pts, '+(ra.kills||0)+'k) vs #'+(rb.position??'—')+' ('+pb+' pts, '+(rb.kills||0)+'k)',
+              win:(ra.position&&rb.position)?(ra.position<rb.position?teamName(a)+' ahead':teamName(b)+' ahead'):'BR'});
+          }
+        }
+      });
+    });
+    return r;
+  }
+  window.__h2hCalc=calc;
+
+  window.renderH2H=function(){
+    const el=document.querySelector('#perf-h2h'); if(!el) return;
+    const s=S(), teams=db.teams.slice().sort((x,y)=>x.name.localeCompare(y.name));
+    if(!teams.find(t=>t.id===s.a)) s.a=teams[0]?.id||'';
+    if(!teams.find(t=>t.id===s.b)||s.b===s.a) s.b=(teams.find(t=>t.id!==s.a)||{}).id||'';
+    const opts=sel=>teams.map(t=>`<option value="${t.id}" ${t.id===sel?'selected':''}>${escapeHtml(t.name)}</option>`).join('');
+    const tournNames=[...new Set(db.tournaments.map(t=>t.name))];
+    if(s.tourn!=='all'&&!tournNames.includes(s.tourn)){s.tourn='all';s.season='all';}
+    const seasons=s.tourn==='all'?[]:[...new Set(db.tournaments.filter(t=>t.name===s.tourn).map(t=>t.season||''))];
+    if(s.season!=='all'&&!seasons.includes(s.season)) s.season='all';
+    let h=`<div class="row" style="margin-bottom:10px">
+      <select onchange="h2hSet('tourn',this.value)" style="flex:2" aria-label="Tournament">
+      <option value="all" ${s.tourn==='all'?'selected':''}>🏆 All Tournaments</option>
+      ${tournNames.map(n=>`<option value="${escapeHtml(n)}" ${s.tourn===n?'selected':''}>🏆 ${escapeHtml(n)}</option>`).join('')}
+      </select>
+      <select onchange="h2hSet('season',this.value)" style="flex:1" ${s.tourn==='all'?'disabled':''} aria-label="Season">
+      <option value="all" ${s.season==='all'?'selected':''}>${s.tourn==='all'?'All Seasons':'All Seasons'}</option>
+      ${seasons.map(x=>`<option value="${escapeHtml(x)}" ${s.season===x?'selected':''}>${escapeHtml(x||'No Season')}</option>`).join('')}
+      </select></div>
+      <div class="h2h-pick"><select onchange="h2hSet('a',this.value)">${opts(s.a)}</select>
+      <button class="btn small ghost" onclick="h2hSwap()" title="Swap teams">⇄ VS</button>
+      <select onchange="h2hSet('b',this.value)">${opts(s.b)}</select></div>
+      <div class="row" style="margin-bottom:14px;justify-content:flex-end"><button class="btn small ghost" onclick="h2hCopy()">📋 Copy H2H</button></div>`;
+    if(!s.a||!s.b){ el.innerHTML=h+'<div class="empty">Head to Head dekhte kompokkhe 2 ta team lagbe.</div>'; return; }
+    const r=calc(s.a,s.b,s.tourn);
+    const pct=n=>r.played?Math.round(n/r.played*100):0;
+    const cmp=(label,va,vb,fmt)=>{ const f=fmt||(x=>x); return `<tr><td class="${va>vb?'h2h-win':''}">${f(va)}</td><td>${label}</td><td class="${vb>va?'h2h-win':''}">${f(vb)}</td></tr>`; };
+    const cmpLow=(label,va,vb,fmt)=>{ const f=fmt||(x=>x); return `<tr><td class="${va&&(!vb||va<vb)?'h2h-win':''}">${f(va)}</td><td>${label}</td><td class="${vb&&(!va||vb<va)?'h2h-win':''}">${f(vb)}</td></tr>`; };
+    h+=`<div class="h2h-head"><div>${teamDisplay(s.a)}<div class="h2h-big" style="margin-top:8px">${r.aw}</div><div class="h2h-sub">Wins · ${pct(r.aw)}%</div></div>
+      <div><div class="h2h-big" style="color:#e6e6e6">${r.played}</div><div class="h2h-sub">Matches Played<br>${r.dr} Draw${r.dr===1?'':'s'}</div></div>
+      <div>${teamDisplay(s.b)}<div class="h2h-big" style="margin-top:8px;color:#6fa8ff">${r.bw}</div><div class="h2h-sub">Wins · ${pct(r.bw)}%</div></div></div>
+      <div class="h2h-bar"><i class="a" style="width:${pct(r.aw)}%"></i><i class="d" style="width:${pct(r.dr)}%"></i><i class="b" style="width:${pct(r.bw)}%"></i></div>`;
+    if(r.played){
+      h+=`<h3>⚔️ Direct Matches (TvT / WOW / Knockout)</h3><div class="table-wrap"><table class="perf-table h2h-cmp">
+        ${cmp('Wins',r.aw,r.bw)}${cmp('Win %',pct(r.aw),pct(r.bw),x=>x+'%')}${cmp('Score For',r.as,r.bs)}
+        ${cmp('Team Kills',r.ak,r.bk)}${cmp('Assists',r.aa,r.ba)}${cmp('Damage',r.ad,r.bd)}
+        ${cmp('Avg Kills / Match',+(r.ak/r.played).toFixed(1),+(r.bk/r.played).toFixed(1))}
+        ${cmp('Avg Score / Match',+(r.as/r.played).toFixed(1),+(r.bs/r.played).toFixed(1))}</table></div>`;
+    }
+    if(r.br){
+      const avgA=r.brPosN?+(r.brPosA/r.brPosN).toFixed(1):0, avgB=r.brPosN?+(r.brPosB/r.brPosN).toFixed(1):0;
+      h+=`<h3>🪂 Battle Royale Encounters (${r.br} match-e eksathe)</h3><div class="table-wrap"><table class="perf-table h2h-cmp">
+        ${cmp('Finished Ahead',r.brAheadA,r.brAheadB)}${cmp('WWCD (#1)',r.wwcdA,r.wwcdB)}
+        ${cmp('Total Points',r.brPtsA,r.brPtsB)}${cmp('Total Kills',r.brKillsA,r.brKillsB)}
+        ${cmpLow('Avg Position',avgA,avgB,x=>x?'#'+x:'—')}</table></div>`;
+    }
+    if(!r.played&&!r.br) h+='<div class="empty">Ei 2 team er moddhe ekhono kono completed match hoyni.</div>';
+    if(r.hist.length) h+=`<h3>🕘 Match History (${r.hist.length})</h3>`+r.hist.slice().reverse().map(x=>
+      `<div class="h2h-row"><span>${escapeHtml(x.label)}<br><span class="meta">${escapeHtml(x.win)}</span></span><b>${escapeHtml(x.txt)}</b></div>`).join('');
+    el.innerHTML=h;
+  };
+  window.h2hCopy=function(){
+    const s=S(); if(!s.a||!s.b) return; const r=calc(s.a,s.b,s.tourn);
+    const tn=s.tourn==='all'?'All Tournaments':s.tourn+(s.season!=='all'&&s.season?' · '+s.season:' · All Seasons');
+    copyText([`⚔️ HEAD TO HEAD — ${tn}`,'',`${teamName(s.a)} vs ${teamName(s.b)}`,
+      `Matches: ${r.played} | ${teamName(s.a)} ${r.aw}W — ${r.dr}D — ${r.bw}W ${teamName(s.b)}`,
+      `Score: ${r.as} - ${r.bs} | Kills: ${r.ak} - ${r.bk} | Damage: ${r.ad} - ${r.bd}`,
+      ...(r.br?[`BR: ${r.br} encounters | Ahead ${r.brAheadA}-${r.brAheadB} | Points ${r.brPtsA}-${r.brPtsB} | WWCD ${r.wwcdA}-${r.wwcdB}`]:[])].join('\n'));
+  };
+
+  const _sw=switchPerfTab;
+  switchPerfTab=function(tab,evt){
+    if(tab!=='h2h'){ document.querySelector('#perf-h2h').style.display='none'; return _sw(tab,evt); }
+    $$('.perf-tab-btn').forEach(b=>b.classList.remove('active'));
+    (evt?.target||document.querySelector('#perf-h2h-btn')).classList.add('active');
+    $('#perf-teams').style.display='none'; $('#perf-players').style.display='none';
+    document.querySelector('#perf-h2h').style.display='block'; renderH2H();
+  };
+  const _rp=renderPerformance;
+  renderPerformance=function(){ _rp(); if(document.querySelector('#perf-h2h')?.style.display!=='none') renderH2H(); };
+})();
 </script>
 </body>
 </html>
