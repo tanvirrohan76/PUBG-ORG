@@ -4156,7 +4156,7 @@ save = function () {
     h+=`<div class="h2h-head"><div>${playerDisplay(p.a)}<div class="h2h-big" style="margin-top:8px">${r.aw}</div><div class="h2h-sub">Wins vs opponent</div></div>
       <div><div class="h2h-big" style="color:#e6e6e6">${r.against}</div><div class="h2h-sub">Matches Against<br>${r.adr} Draws · ${r.together} Together</div></div>
       <div>${playerDisplay(p.b)}<div class="h2h-big" style="margin-top:8px;color:#6fa8ff">${r.bw}</div><div class="h2h-sub">Wins vs opponent</div></div></div>`;
-    if(r.against)h+=`<h3>⚔️ Jokhon Opposite Team-e Chilo</h3><div class="table-wrap"><table class="perf-table h2h-cmp">
+    if(r.against)h+=`<h3>⚔️ Play Opposite Teams</h3><div class="table-wrap"><table class="perf-table h2h-cmp">
       ${cmp('Match Wins',r.aw,r.bw)}${cmp('Kills',r.ak,r.bk)}${cmp('Assists',r.aas,r.bas)}${cmp('Damage',r.ad,r.bd)}
       ${cmp('Avg Kills',+(r.ak/r.against).toFixed(1),+(r.bk/r.against).toFixed(1))}</table></div>`;
     h+=`<h3>📊 Overall Performance</h3><div class="table-wrap"><table class="perf-table h2h-cmp">
